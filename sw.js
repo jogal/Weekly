@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v95";
+const CACHE = "weekly-quest-v96";
 const ASSETS = [
   "./tracker.html",
   "./css/private-sync.css",

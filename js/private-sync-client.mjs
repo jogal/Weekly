@@ -58,6 +58,16 @@ export async function ensurePrivateSyncTransport({ serviceWorker = globalThis.na
   if (serviceWorker.controller !== controller || latest.some((registration, i) => registration?.active !== active[i])) throw err("UPDATE_REQUIRED");
 }
 
+// Should the app show that sync has stopped? Only for an owner who opted in
+// and did not press Stop, so a deliberate "off" never nags.
+export const STALE_SYNC_MS = 3 * 24 * 60 * 60 * 1000;
+export function syncNeedsAttention(state, nowMs = Date.now()) {
+  if (!state?.optedIn) return false;
+  if (state.blocked || !state.enabled) return true;
+  const last = Date.parse(state.lastSyncedAt || "");
+  return !!state.queue && Number.isFinite(last) && nowMs - last > STALE_SYNC_MS;
+}
+
 export function createPrivateSyncClient({ storage, fetch: request, buildPayload, uiConsentVersion,
   validatePayload = () => {}, validateLegacyPayload = () => {}, online = () => navigator.onLine, visible = () => !document.hidden,
   uuid = () => crypto.randomUUID(), now = () => new Date().toISOString(),
@@ -131,11 +141,15 @@ export function createPrivateSyncClient({ storage, fetch: request, buildPayload,
     storedRaw = raw; meta = next; emit();
   };
   function getState() {
-    return clone({ ...meta, enabled: meta.enabled && uiConsentVersion === CONSENT_VERSION, legacyPending: legacyPending(meta), busy, localSavedAt, error: lastError, online: online(),
+    return clone({ ...meta, enabled: meta.enabled && uiConsentVersion === CONSENT_VERSION, legacyPending: legacyPending(meta), optedIn: consentActive(), busy, localSavedAt, error: lastError, online: online(),
       configured: session?.configured ?? null, connected: session?.connected ?? false,
       serverDeviceId: session?.deviceId ?? null, serverRevision: session?.revision ?? null });
   }
   const available = () => online() && visible();
+  // The owner opted in to automatic sync and has not pressed Stop since. A
+  // reconnect (which pauses uploads) or a blocked send keeps this true.
+  const consentActive = () => !localError && !legacyPending(meta) && meta.consentVersion === CONSENT_VERSION &&
+    !!meta.consentToken && meta.consentToken === observedStop;
   function review() {
     assertInterface();
     try {
@@ -313,23 +327,32 @@ export function createPrivateSyncClient({ storage, fetch: request, buildPayload,
     if (busy) throw err("BUSY");
     assertInterface(); syncExternal(); assertWritable(); const actionEpoch = ++epoch;
     assertPending(approved);
+    // Automatic sync resumes after the old operation only when the owner had
+    // already opted in and has not stopped it (e.g. a reconnect or blocked send).
+    const resumeAfter = consentActive();
+    let response;
     busy = true; emit();
     try {
-      // Confirming an old operation never resumes ongoing automatic uploads.
       persist({ ...meta, enabled: false });
       await authenticate();
       if (epoch !== actionEpoch) throw err("STATE_CHANGED");
-      try { await sendQueue(); }
+      try { response = await sendQueue(); }
       catch (e) {
         if (!["SYNC_DISABLED", "PENDING_DISABLED"].includes(codeOf(e)) || meta.queue?.action !== "upload") throw e;
         // This explicit review permits renewing the same write after reconnect.
         // Preserve every identity field, including original base revision.
         persist({ ...meta, queue: { ...meta.queue, action: "enable" } });
-        await sendQueue();
+        response = await sendQueue();
       }
       lastError = null;
+      if (resumeAfter && response.enabled && epoch === actionEpoch && consentActive()) persist({ ...meta, enabled: true });
     } catch (e) { recordError(e); throw e; }
     finally { busy = false; controller = null; emit(); }
+    if (!meta.enabled) return { resumed: false };
+    // Follow the old snapshot with today's data right away.
+    queueCurrent();
+    await attempt();
+    return { resumed: true };
   }
   function disable() {
     // A separate atomic stop marker is never rewritten by queue/ACK writes.

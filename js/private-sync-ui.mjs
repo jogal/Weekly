@@ -1,5 +1,5 @@
 import { buildPayload, validatePayload, validateLegacyPayload } from "./private-sync-protocol.mjs";
-import { createPrivateSyncClient, SOURCE_KEYS, SYNC_KEY, STOP_KEY } from "./private-sync-client.mjs";
+import { createPrivateSyncClient, syncNeedsAttention, SOURCE_KEYS, SYNC_KEY, STOP_KEY } from "./private-sync-client.mjs";
 
 const messages = {
   NOT_CONFIGURED: "同期サーバーは未設定です。この端末の保存と書き出しはそのまま使えます。",
@@ -70,7 +70,7 @@ overlay.innerHTML = `<section class="modal-box ps-box" role="dialog" aria-modal=
   <button type="button" class="btn btn-secondary" id="ps-pending-review-button" hidden>前回の送信待ちを確認</button>
   <section id="ps-preview-section" hidden>
     <h4 id="ps-preview-title">送信する JSON</h4>
-    <p class="ps-hint" id="ps-pending-explanation" hidden>前回の未確認の送信を、同じ内容・同じ識別子で確認します。停止中の場合は、この 1 回の送信を再許可します。現在の端末記録と異なる場合もあるため、名前を含めて確認してください。これだけでは継続的な自動同期は再開しません。</p>
+    <p class="ps-hint" id="ps-pending-explanation" hidden>前回の未確認の送信を、同じ内容・同じ識別子で確認します。停止中の場合は、この 1 回の送信を再許可します。現在の端末記録と異なる場合もあるため、名前を含めて確認してください。以前に自動同期を有効にしていて「停止」していない場合は、続けて最新の内容も送り、自動同期を再開します。</p>
     <p class="ps-hint">接続・有効化の前に、実際に送る JSON を確認してください。有効化前に内容や集計日が変わった場合は、最新の JSON をもう一度確認します。</p>
     <pre id="ps-preview" tabindex="0" aria-label="送信する JSON"></pre>
     <label class="ps-consent"><input type="checkbox" id="ps-consent"><span id="ps-consent-label">この JSON と対象範囲を確認し、Notion の保存先と親ページが非公開で他の人に共有されていないことを自分で確認しました。4 種類すべての進捗と、今後追加・名前変更する項目を同期サーバーと設定済みの自分の Notion ページに自動送信し、古い未編集の自動作成版をアーカイブすることに同意します。名前・書名に書いた内容もそのまま送信されることを理解しました。</span></label>
@@ -89,11 +89,23 @@ document.body.appendChild(overlay);
 const $ = id => document.getElementById(id);
 let preview = null, reviewError = null, opener = null, viewEpoch = 0;
 const scopeConsent = $("ps-consent-label").textContent;
+// Header pill shown only while an opted-in sync has stopped, so it never sits
+// silently for days. It lives in the header so the today list does not shift.
+const alertPill = document.createElement("button");
+alertPill.type = "button"; alertPill.className = "mini-btn ps-alert"; alertPill.id = "ps-alert"; alertPill.hidden = true;
+alertPill.textContent = "☁ 同期停止";
+document.getElementById("menu-open")?.before(alertPill);
+function updateAlert(state) {
+  const show = syncNeedsAttention(state);
+  alertPill.hidden = !show;
+  if (show) alertPill.setAttribute("aria-label", `Notion 同期が止まっています（最終同期 ${stamp(state.lastSyncedAt)}）。開いて確認する`);
+}
 const client = createPrivateSyncClient({ storage: localStorage, uiConsentVersion: 3, fetch: (...args) => fetch(...args), buildPayload, validatePayload, validateLegacyPayload,
   onChange: () => updateStatus() });
 
 function updateStatus() {
   const state = client.getState();
+  updateAlert(state);
   $("ps-local").textContent = state.localSavedAt ? `保存済み ${stamp(state.localSavedAt)}` : "既存の端末記録を使用";
   $("ps-enabled").textContent = state.enabled ? (state.blocked ? "確認待ちで停止中" : "オン") : "オフ";
   $("ps-pending").textContent = state.queue ? (state.busy ? "送信を確認中" : "1 件（端末に保持）") : "なし";
@@ -145,6 +157,7 @@ async function openSettings() {
 }
 function closeSettings() { viewEpoch++; client.pause(); invalidatePreview(); overlay.hidden = true; opener?.focus(); }
 $("private-sync-open")?.addEventListener("click", openSettings);
+alertPill.addEventListener("click", openSettings);
 $("ps-close").addEventListener("click", closeSettings);
 overlay.addEventListener("click", event => { if (event.target === overlay) closeSettings(); });
 overlay.addEventListener("keydown", event => {
@@ -169,8 +182,8 @@ $("ps-pending-review-button").addEventListener("click", () => {
   try { preview = client.pendingReview(); $("ps-preview").textContent = preview.json; $("ps-preview-section").hidden = false;
     $("ps-preview-title").textContent = "前回の未確認の送信 JSON"; $("ps-pending-explanation").hidden = false;
     $("ps-pending-explanation").textContent = preview.incompatible ? messages.LEGACY_PENDING_REVIEW_REQUIRED :
-      "前回の未確認の送信を、同じ内容・同じ識別子で確認します。停止中の場合は、この 1 回の送信を再許可します。現在の端末記録と異なる場合もあるため、名前を含めて確認してください。これだけでは継続的な自動同期は再開しません。";
-    $("ps-consent-label").textContent = "この前回の JSON と Notion の保存先・親ページの非公開設定を自分で確認し、同期サーバーと設定済みの自分の Notion ページへの同じ内容の送信を 1 回だけ許可します。自動同期は再開しません。"; }
+      "前回の未確認の送信を、同じ内容・同じ識別子で確認します。停止中の場合は、この 1 回の送信を再許可します。現在の端末記録と異なる場合もあるため、名前を含めて確認してください。以前に自動同期を有効にしていて「停止」していない場合は、続けて最新の内容も送り、自動同期を再開します。";
+    $("ps-consent-label").textContent = "この前回の JSON と Notion の保存先・親ページの非公開設定を自分で確認し、同期サーバーと設定済みの自分の Notion ページへの同じ内容の送信を 1 回だけ許可します。以前に有効にした自動同期を停止していない場合は、続けて最新の内容を送り、自動同期を再開することにも同意します。"; }
   catch (e) { reviewError = messageFor(e); }
   updateStatus();
 });
@@ -182,7 +195,10 @@ $("ps-connect").addEventListener("click", () => run(async () => {
 $("ps-enable").addEventListener("click", () => run(async () => {
   const approved = { ...preview, confirmed: $("ps-consent").checked };
   if (preview?.kind === "pending") {
-    await client.retryPending(approved); reviewError = "前回の送信結果を確認しました。自動同期はオフです。最新の内容を確認してから有効にしてください。";
+    const result = await client.retryPending(approved);
+    const after = client.getState();
+    reviewError = result?.resumed && after.enabled && !after.blocked ? "前回の分に続けて最新の内容も送り、自動同期を再開しました。"
+      : result?.resumed ? null : "前回の送信結果を確認しました。自動同期はオフです。最新の内容を確認してから有効にしてください。";
   } else await client.enable(approved);
   invalidatePreview();
 }));
@@ -231,3 +247,4 @@ window.addEventListener("pageshow", resumeSync);
 window.addEventListener("pagehide", pauseSync);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseSync(); else resumeSync(); });
 client.resume();
+updateStatus();

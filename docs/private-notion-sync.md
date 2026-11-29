@@ -28,6 +28,8 @@ Requests, response bodies, block counts and batches are bounded. Rate limits, qu
 
 Notion Free workspaces with multiple members have a lifetime block quota; archiving/deleting snapshots does not restore it. Frequent immutable snapshots are unsuitable for long-running use under that limit. Confirm the workspace plan/member count before activation. An unlimited-block workspace still has API rate/size limits. Foreground debounce and unchanged-payload suppression reduce writes, but do not make snapshot creation quota-free.
 
+If the owner opted in and has not pressed Stop, a stopped sync (blocked, paused after a Google reconnect, or a queued send older than 3 days) shows a red "☁ 同期停止" pill in the tracker header that opens these settings. Confirming the old pending send then also resumes automatic sync and sends the current records right away; after Stop it stays off.
+
 Disconnect stops future authorization; existing Notion content remains. Foreground changes, launch, app resume and reconnect trigger sync. There is no guarantee while iOS has closed/suspended the app. One device only; no remote restore or two-way merging.
 
 ## Verification before rollout
