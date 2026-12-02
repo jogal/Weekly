@@ -47,7 +47,8 @@ const recompute = p => { p.statistics = deriveStatistics(p); return p; };
 test('v2 automatically includes every active category, retaining only explicit safe fields', () => {
   const data = fixture(), before = structuredClone(data), reads = [];
   const out = buildPayload(storage(data, reads), OPTIONS);
-  assert.equal(out.schemaVersion, 2);
+  assert.equal(out.schemaVersion, 3);
+  assert.deepEqual(out.training, { gym: [], home: [] });
   assert.equal(out.asOf, OPTIONS.asOf); assert.equal(out.timeZone, OPTIONS.timeZone);
   assert.equal(out.habits.length, 4); assert.equal(out.routines.length, 2); assert.equal(out.tasks.length, 1); assert.equal(out.reading.length, 1);
   assert.deepEqual(byId(out, 'habits', 'h_medicine').entries, [
@@ -63,7 +64,8 @@ test('v2 automatically includes every active category, retaining only explicit s
     completedSteps: 1, totalSteps: 2, stepEntries: [{ date: '2026-10-18', completedSteps: 1 }] });
   assert.doesNotMatch(JSON.stringify(out), /SECRET|workout_chest|workout_back|duration|rating|weight|sets|gold|freezes/);
   assert.deepEqual(data, before);
-  assert.deepEqual(new Set(reads), new Set(['wt_habits_v1', 'wt_records', 'wt_habit_log_v1', 'wt_reading_v1', 'wt_todo_v1']));
+  assert.deepEqual(new Set(reads), new Set(['wt_habits_v1', 'wt_records', 'wt_habit_log_v1', 'wt_reading_v1', 'wt_todo_v1',
+    'gym_logs', 'gym_home_v1', 'gym_daily_v2', 'gym_sessions_v2', 'gym_program_v2']));
 });
 
 test('future additions and renamed items are automatically projected; archived/deleted items and orphan history never return', () => {
@@ -81,12 +83,12 @@ test('future additions and renamed items are automatically projected; archived/d
   assert.doesNotMatch(JSON.stringify(after), /h_archived|h_missing|h_deleted|b_archived|t_deleted|r_archived/);
 });
 
-test('workout progress is only an aggregate check/count; no gym key or detailed workout field is accessed', () => {
+test('workout habit stays an aggregate check/count; record notes and Weekly workout fields never leak', () => {
   const data = fixture(); data.wt_habits_v1.habits = [habit('h_workout', { link: 'workout', goal: { type: 'count', target: 2 } })];
   const reads = [], out = buildPayload(storage(data, reads), OPTIONS);
   assert.deepEqual(out.habits[0].entries, [{ date: '2026-10-18', value: 2, completed: true, rest: false }]);
-  assert.ok(!reads.some(k => k.startsWith('gym_') || /reward|token|archive/i.test(k)));
-  assert.doesNotMatch(JSON.stringify(out), /workout_chest|workout_back|HEALTH|BODYWEIGHT|weight|sets/);
+  assert.ok(!reads.some(k => /reward|token|archive|gym_profile|gym_ai|gym_custom|gym_last|gym_marks/i.test(k)));
+  assert.doesNotMatch(JSON.stringify(out), /workout_chest|workout_back|HEALTH|BODYWEIGHT|weight/);
 });
 
 test('do and avoid routines preserve occurrence semantics and explicit false records', () => {
@@ -173,7 +175,7 @@ test('optional absent stores do not block legitimate task, habit, routine, or re
     { wt_todo_v1: { routines: data.wt_todo_v1.routines.slice(0, 1) } },
     { wt_habits_v1: { habits: [habit('h_new')] } },
     { wt_reading_v1: { books: data.wt_reading_v1.books.slice(0, 1) } },
-  ]) assert.equal(buildPayload(storage(only), OPTIONS).schemaVersion, 2);
+  ]) assert.equal(buildPayload(storage(only), OPTIONS).schemaVersion, 3);
 });
 
 test('uninitialized, corrupt and genuinely empty sources fail closed, with no synthesized defaults', () => {
@@ -310,7 +312,7 @@ for (const days of [365, 1500]) test(`one-MiB v2 limit retains six habits × ${d
   assert.ok(bytes > 128 * 1024 && bytes < MAX_PAYLOAD_BYTES);
   assert.ok(out.habits.every(h => h.entries.length === days));
   assert.equal(out.habits.reduce((n, h) => n + h.entries.length, 0), 6 * days);
-  assert.equal(validatePayload(out).schemaVersion, 2);
+  assert.equal(validatePayload(out).schemaVersion, 3);
   t.diagnostic(`${bytes} bytes; full build plus strict validation ${elapsed.toFixed(1)} ms`);
 });
 

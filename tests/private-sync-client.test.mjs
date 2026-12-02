@@ -39,9 +39,9 @@ function fixture(existing) {
     return response(result);
   }, buildPayload: (_store, { asOf, timeZone }) => {
     if (source.value === null) throw Object.assign(new Error('empty'), { code: 'EMPTY_PAYLOAD' });
-    return { schemaVersion: 2, asOf, timeZone, value: source.value, name: source.name,
+    return { schemaVersion: 3, asOf, timeZone, value: source.value, name: source.name,
       habits: [{ id: 'h_english', name: source.name }, ...source.extraItems], reading: [], tasks: [], routines: [] };
-  }, validatePayload: payload => { assert.equal(payload.schemaVersion, 2); },
+  }, validatePayload: payload => { assert.equal(payload.schemaVersion, 3); },
   validateLegacyPayload: payload => { assert.equal(payload.schemaVersion, 1); },
   online: () => f.online, visible: () => f.visible, uuid: () => `operation-${String(++serial).padStart(26,"0")}`,
   now: () => f.now, timeZone: () => f.zone, ...options });
@@ -245,7 +245,7 @@ test('stop marker wins even if another tab stops exactly between metadata read a
 });
 test('missing browser lock support fails closed without writing an outbox or sending network', async () => {
   const f=fixture(); const c=createPrivateSyncClient({uiConsentVersion:CONSENT_VERSION,storage:f.store,withLock:()=>{throw Object.assign(new Error('missing lock'),{code:'LOCK_UNAVAILABLE'});},fetch:()=>{throw new Error('must not send')},
-    buildPayload:()=>({schemaVersion:2,value:1}),
+    buildPayload:()=>({schemaVersion:3,value:1}),
     online:()=>true,visible:()=>true,uuid:()=> 'safe-device'});
   const approved={...c.review(),confirmed:true};
   await assert.rejects(c.enable(approved),{code:'LOCK_UNAVAILABLE'});
@@ -463,7 +463,7 @@ function uiFixture() {
   const document={hidden:false,body:element('body'),activeElement:null,createElement:element,getElementById:id=>nodes.get(id),
     addEventListener:(type,handler)=>listeners.set(`document:${type}`,handler)};
   nodes.set('private-sync-open',element('button'));document.activeElement=nodes.get('private-sync-open');
-  const payload={schemaVersion:2,habits:[{name:'<img src=x onerror=unsafe>'}],tasks:[{},{}],routines:[{}],reading:[{},{},{}]},
+  const payload={schemaVersion:3,habits:[{name:'<img src=x onerror=unsafe>'}],tasks:[{},{}],routines:[{}],reading:[{},{},{}],training:{gym:[{},{}],home:[{}]}},
     review={consentVersion:3,payload,json:JSON.stringify(payload,null,2)};
   const state={enabled:false,busy:false,queue:null,online:true,configured:true,connected:false,lastSyncedAt:null,blocked:null,error:null};
   const hold=deferred();let pauses=0,clientOptions;
@@ -477,11 +477,11 @@ function uiFixture() {
     setTimeout:(fn,delay)=>{assert.equal(delay,1500);timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id)});
   return {nodes,document,payload,review,hold,navigations,clientOptions,listeners,timers,savedKeys,resumes:()=>resumes,flush:()=>{const jobs=[...timers.values()];timers.clear();jobs.forEach(fn=>fn());},pauses:()=>pauses,overlay:document.body.children[0]};
 }
-test('UI renders four category counts, a single scope consent checkbox, and exact text-only JSON preview', async () => {
+test('UI renders category counts including training days, a single scope consent checkbox, and exact text-only JSON preview', async () => {
   const f=uiFixture(); await f.nodes.get('private-sync-open').dispatch('click');
   assert.equal(f.clientOptions.uiConsentVersion,3,'UI pins the consent wording version independently of imported client constants');
   assert.deepEqual(f.nodes.get('ps-categories').children.map(row=>row.children.map(node=>node.textContent)),
-    [['タスク','2 件'],['習慣','1 件'],['日課','1 件'],['本','3 件']]);
+    [['タスク','2 件'],['習慣','1 件'],['日課','1 件'],['本','3 件'],['筋トレ（直近180日）','ジム 2 日・宅トレ 1 日']]);
   assert.equal((f.overlay.innerHTML.match(/type="checkbox"/g)||[]).length,1);
   assert.equal(f.nodes.get('ps-connect').disabled,true);
   f.nodes.get('ps-preview-button').dispatch('click');
@@ -534,7 +534,7 @@ test('Drive consent without a queue requires a fresh Notion review and uses new 
   const sent=f.calls.find(c=>c.action==='enable');
   assert.equal(sent.body.baseRevision,0); assert.equal(sent.body.consentVersion,3);
   assert.equal(f.client.getState().revision,1); assert.equal(f.client.getState().consentVersion,3);
-  assert.equal(f.client.getState().version,2); assert.equal(sent.body.payload.schemaVersion,2);
+  assert.equal(f.client.getState().version,2); assert.equal(sent.body.payload.schemaVersion,3);
 });
 test('old Drive UI consent version cannot trigger Notion transport', async () => {
   const f=fixture(), stale=f.make({uiConsentVersion:2});
