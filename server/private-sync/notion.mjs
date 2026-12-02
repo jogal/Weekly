@@ -74,6 +74,7 @@ export function snapshotBlocks(envelope) {
       text('paragraph', lines.join('\n'));
     }
   }
+  if (p.training) trainingBlocks(p.training, p.asOf, from, text);
   const stats = p.statistics;
   if (stats) {
     text('heading_2', '集計');
@@ -88,6 +89,70 @@ export function snapshotBlocks(envelope) {
   if (blocks.length > MAX_BLOCKS) fail('invalid_payload', 400);
   blocks[0] = block('paragraph', `${marker}:${hash(JSON.stringify(blocks.slice(1)))}`);
   return blocks;
+}
+
+const WEEKDAY = ['日', '月', '火', '水', '木', '金', '土'];
+const dayLabel = d => `${d}（${WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()]}）`;
+const CLEAR_LABEL = { none: '未クリア', main: 'MAIN QUEST CLEAR', bonus: 'BONUS CLEAR', full: 'FULL CLEAR' };
+export function formatSet(s) {
+  const weight = s.load === 'bodyweight' ? '自重' : s.load === 'weighted' ? `加重${s.kg}kg` : s.load === 'assisted' ? `補助${s.kg}kg` : `${s.kg}kg`;
+  return `${s.warmup ? '準備' : ''}${weight}×${s.reps}`;
+}
+// Higher is better: heavier load, then more reps (assisted: less help is better).
+const strength = s => s.load === 'bodyweight' ? s.reps : s.load === 'assisted' ? -s.kg * 1000 + s.reps : s.kg * 1000 + s.reps;
+const working = sets => sets.filter(s => !s.warmup);
+const back = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+
+// Gym days in entry order (sets as recorded) plus a per-exercise summary over
+// the sent year, so an advisor can compare progress without the raw history.
+function trainingBlocks(training, asOf, from, text) {
+  const gym = training.gym.filter(d => d.date <= asOf), home = training.home.filter(d => d.date <= asOf);
+  const recentGym = gym.filter(d => d.date >= from), recentHome = home.filter(d => d.date >= from);
+  text('heading_2', '筋トレ（ジム Main Quest）');
+  text('paragraph', `直近30日 ${recentGym.length}日（MAIN QUEST CLEAR以上 ${recentGym.filter(d => d.clear !== 'none').length}日）/ 直近180日 ${gym.length}日。` +
+    '種目とセットは入力した順。表記は 重量×回数、「準備」はウォームアップ、「自重」「加重」「補助」は負荷の種類。時刻は最初と最後のセットを記録した時刻。［痛みあり］はその日に痛みマークを付けた種目。');
+  if (!recentGym.length) text('paragraph', '直近30日のジム記録なし');
+  for (const d of recentGym) {
+    const lines = [`${dayLabel(d.date)} ${d.start}〜${d.end} ${CLEAR_LABEL[d.clear]}（${d.exercises.length}種目）`];
+    d.exercises.forEach((e, i) => lines.push(`${i + 1}. ${e.name}${e.pain ? '［痛みあり］' : ''} ${e.sets.map(formatSet).join(', ')}`));
+    text('paragraph', lines.join('\n'));
+  }
+  const byExercise = new Map();
+  for (const d of gym) for (const e of d.exercises) {
+    if (!byExercise.has(e.name)) byExercise.set(e.name, []);
+    byExercise.get(e.name).push({ date: d.date, pain: e.pain, sets: working(e.sets) });
+  }
+  if (byExercise.size) {
+    const cutoff = back(asOf, 30);
+    const lines = ['種目別（直近180日、準備セットを除く）'];
+    const sorted = [...byExercise].sort(([, a], [, b]) => a.at(-1).date > b.at(-1).date ? -1 : a.at(-1).date < b.at(-1).date ? 1 : 0);
+    for (const [name, sessions] of sorted) {
+      const done = sessions.filter(s => s.sets.length);
+      const last = done.at(-1), past = done.filter(s => s.date <= cutoff).at(-1);
+      let best = null;
+      for (const s of done) for (const set of s.sets) if (!best || strength(set) > strength(best.set)) best = { date: s.date, set };
+      const parts = [`${name}: 実施${sessions.length}日`];
+      if (last) parts.push(`前回 ${last.date} ${last.sets.map(formatSet).join(', ')}`);
+      if (best) parts.push(`最高 ${formatSet(best.set)}（${best.date}）`);
+      parts.push(past ? `30日以上前の直近 ${past.date} ${past.sets.map(formatSet).join(', ')}` : '30日以上前の記録なし');
+      const pains = sessions.filter(s => s.pain && s.date >= from).length;
+      if (pains) parts.push(`直近30日の痛みあり ${pains}日`);
+      lines.push(parts.join(' / '));
+    }
+    text('paragraph', lines.join('\n'));
+  }
+  text('heading_2', '宅トレ');
+  text('paragraph', `直近30日 ${recentHome.length}日 / 直近180日 ${home.length}日。記録した順。重量は1本あたりkg×本数、表記がなければ自重。`);
+  if (!recentHome.length) text('paragraph', '直近30日の宅トレ記録なし');
+  for (const d of recentHome) {
+    const groups = [];
+    for (const item of d.items) {
+      const weight = item.count ? ` ${item.kg}kg×${item.count}本` : '';
+      const key = `${item.name}${weight}`, value = `${item.value}${item.unit === 'sec' ? '秒' : '回'}`;
+      if (groups.at(-1)?.key === key) groups.at(-1).values.push(value); else groups.push({ key, values: [value] });
+    }
+    text('paragraph', `${dayLabel(d.date)} ${d.items[0].time}〜${d.items.at(-1).time}\n${groups.map(g => `${g.key} ${g.values.join(', ')}`).join(' / ')}`);
+  }
 }
 
 async function readJSON(res) {
