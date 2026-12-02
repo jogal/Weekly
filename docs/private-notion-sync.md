@@ -16,7 +16,12 @@ Environment templates contain placeholders only. Never expose `PRIVATE_SYNC_NOTI
 
 All currently registered habits, dailies, tasks and books, and future additions/renames, are covered. Names/titles, deadlines, completion/progress, approved actuals and derived statistics are included. Recent dated activity is shown over a labeled window, with older history represented by labeled aggregates and coverage/counts. No item-count truncation is permitted. The JSON preview is the full filtered source projection; the Notion page is its readable summary, not a JSON backup.
 
-No notes, descriptions, reviews, authors, task step names, credentials or detailed Gym fields (sets, weights, pain, body measurements) are exported. Information typed into an allowed name/title remains included. Avoid-habit occurrences mean the behavior happened, not success. An absence of records is not proof of non-completion.
+No notes, descriptions, reviews, authors, task step names, credentials, body measurements (weight, protein), AI coach settings/responses or gym profile fields are exported.
+
+Payload schema 3 (the owner asked for it on 2026-12-02 so an AI advisor can read workouts) adds `training`, built by `js/private-sync-training.mjs` from `gym_logs`, `gym_home_v1`, `gym_daily_v2` (pain marks only), `gym_sessions_v2` (pain marks only) and `gym_program_v2` (Main Quest clear rule only), limited to the last 180 days (keeps the payload well under 1 MiB):
+- `gym[]`: one entry per day with first/last set time (local `HH:MM`), clear stage (`none`/`main`/`bonus`/`full`, judged with the current Main Quest template), and exercises in entry order, each with a pain flag and sets `{kg, reps, load, warmup}`.
+- `home[]`: 宅トレ items per day `{time, name, value, unit, kg, count}` (kg per dumbbell and number of dumbbells, 0/0 = bodyweight).
+Malformed single gym records are skipped instead of blocking the whole sync. The server still accepts schema 2 (no training) from an older cached app or a queued send. The Notion page shows the last 30 days per set plus a per-exercise summary (last, best, latest session 30+ days ago) over the sent 180 days. Consent version is unchanged; the settings text lists the new fields. Information typed into an allowed name/title remains included. Avoid-habit occurrences mean the behavior happened, not success. An absence of records is not proof of non-completion.
 
 ## Publication and failure safety
 

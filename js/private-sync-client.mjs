@@ -2,7 +2,8 @@
 // Tokens/CSRF stay in memory; the durable outbox contains only the approved projection.
 export const SYNC_KEY = "wt_private_sync_v1";
 export const STOP_KEY = "wt_private_sync_stop_v1";
-export const SOURCE_KEYS = new Set(["wt_records", "wt_habits_v1", "wt_habit_log_v1", "wt_todo_v1", "wt_reading_v1"]);
+export const SOURCE_KEYS = new Set(["wt_records", "wt_habits_v1", "wt_habit_log_v1", "wt_todo_v1", "wt_reading_v1",
+  "gym_logs", "gym_home_v1", "gym_daily_v2", "gym_sessions_v2", "gym_program_v2"]);
 export const CONSENT_VERSION = 3;
 const clone = value => JSON.parse(JSON.stringify(value));
 const err = code => Object.assign(new Error(code), { code });
@@ -83,7 +84,7 @@ export function createPrivateSyncClient({ storage, fetch: request, buildPayload,
   const assertInterface = () => { if (uiConsentVersion !== CONSENT_VERSION) throw err("UPDATE_REQUIRED"); };
   // Consent identifies the destination as well as scope. A Drive queue must never
   // become a Notion write, even when its payload already uses schema 2.
-  const legacyPending = state => !!state.queue && (state.version !== 2 || state.consentVersion !== CONSENT_VERSION || state.queue.payload?.schemaVersion !== 2);
+  const legacyPending = state => !!state.queue && (state.version !== 2 || state.consentVersion !== CONSENT_VERSION || ![2, 3].includes(state.queue.payload?.schemaVersion));
   function decode(saved) {
     if (!saved) return defaults();
     const m = JSON.parse(saved);
@@ -158,7 +159,7 @@ export function createPrivateSyncClient({ storage, fetch: request, buildPayload,
         .formatToParts(new Date(now()));
       const date = Object.fromEntries(parts.map(part => [part.type, part.value]));
       const payload = buildPayload(storage, { asOf: `${date.year}-${date.month}-${date.day}`, timeZone: zone });
-      if (payload?.schemaVersion !== 2) throw err("INVALID_LOCAL_DATA");
+      if (payload?.schemaVersion !== 3) throw err("INVALID_LOCAL_DATA");
       validatePayload(payload);
       return { consentVersion: CONSENT_VERSION, payload, json: JSON.stringify(payload, null, 2) };
     } catch (e) { throw err(e?.code === "PAYLOAD_TOO_LARGE" ? "PAYLOAD_TOO_LARGE" : "INVALID_LOCAL_DATA"); }
@@ -229,7 +230,7 @@ export function createPrivateSyncClient({ storage, fetch: request, buildPayload,
   async function sendQueue() {
     assertWritable();
     const queued = meta.queue;
-    if (queued?.payload?.schemaVersion !== 2) throw err("LEGACY_PENDING_REVIEW_REQUIRED");
+    if (![2, 3].includes(queued?.payload?.schemaVersion)) throw err("LEGACY_PENDING_REVIEW_REQUIRED");
     validatePayload(queued.payload);
     const response = await api(queued.action, { consentVersion: CONSENT_VERSION, deviceId: meta.deviceId, baseRevision: queued.baseRevision,
       operationId: queued.operationId, payload: queued.payload });

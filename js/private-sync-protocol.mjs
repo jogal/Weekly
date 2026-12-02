@@ -1,6 +1,7 @@
 // Private support feed, not a backup. Construct every field individually; never spread source records.
 import { addDays, DAY_KEYS, mondayOf } from './habit-core.mjs';
 import { deriveStatistics, readingDailyTotals } from './private-sync-stats.mjs';
+import { buildTraining, LIMITS as TRAINING_LIMITS, LOADS, CLEARS, roundKg } from './private-sync-training.mjs';
 
 export const MAX_PAYLOAD_BYTES = 1024 * 1024;
 const LEGACY_MAX_PAYLOAD_BYTES = 128 * 1024;
@@ -118,18 +119,73 @@ function parseRoutines(value) {
     }) };
   });
 }
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+function clockTime(value) { if (typeof value !== 'string' || !CLOCK.test(value)) fail(); return value; }
+function kg(value, max) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max || roundKg(value) !== value) fail();
+  return value;
+}
+function days(a, parser, asOf) {
+  const result = array(a, TRAINING_LIMITS.days).map(parser);
+  if (result.some((x, i) => x.date > asOf || (i > 0 && result[i - 1].date >= x.date))) fail();
+  return result;
+}
+function inOrder(times) { if (times.some((t, i) => i > 0 && times[i - 1] > t)) fail(); }
+// Schema 3 only: gym Main Quest sets per day (entry order) and 宅トレ items.
+function parseTraining(value, asOf) {
+  object(value, ['gym', 'home']);
+  const gym = days(value.gym, d => {
+    object(d, ['date', 'start', 'end', 'clear', 'exercises']);
+    if (!CLEARS.includes(d.clear)) fail();
+    const start = clockTime(d.start), end = clockTime(d.end);
+    if (start > end) fail();
+    const exercises = array(d.exercises, TRAINING_LIMITS.exercises).map(e => {
+      object(e, ['name', 'pain', 'sets']);
+      const sets = array(e.sets, TRAINING_LIMITS.sets).map(s => {
+        object(s, ['kg', 'reps', 'load', 'warmup']);
+        if (!LOADS.includes(s.load)) fail();
+        const weight = kg(s.kg, TRAINING_LIMITS.kg);
+        if (s.load === 'bodyweight' && weight !== 0) fail();
+        return { kg: weight, reps: integer(s.reps, TRAINING_LIMITS.reps), load: s.load, warmup: bool(s.warmup) };
+      });
+      if (!sets.length) fail();
+      return { name: text(e.name, 40), pain: bool(e.pain), sets };
+    });
+    if (!exercises.length) fail();
+    unique(exercises, e => e.name);
+    return { date: date(d.date), start, end, clear: d.clear, exercises };
+  }, asOf);
+  const home = days(value.home, d => {
+    object(d, ['date', 'items']);
+    const items = array(d.items, TRAINING_LIMITS.homeItems).map(i => {
+      object(i, ['time', 'name', 'value', 'unit', 'kg', 'count']);
+      if (!['reps', 'sec'].includes(i.unit) || ![0, 1, 2].includes(i.count)) fail();
+      const weight = kg(i.kg, 100);
+      if ((weight === 0) !== (i.count === 0)) fail();
+      const value = integer(i.value, TRAINING_LIMITS.homeValue); if (!value) fail();
+      return { time: clockTime(i.time), name: text(i.name, 40), value, unit: i.unit, kg: weight, count: i.count };
+    });
+    if (!items.length) fail();
+    inOrder(items.map(i => i.time));
+    return { date: date(d.date), items };
+  }, asOf);
+  return { gym, home };
+}
 export function validatePayload(value) {
   // Check aggregate size before potentially expensive date/statistics walks.
   sizeBound(value);
-  object(value, ['schemaVersion', 'asOf', 'timeZone', 'habits', 'routines', 'reading', 'tasks', 'statistics']);
-  if (value.schemaVersion !== 2) fail();
+  // Schema 2 (no training) stays valid for an older cached app or a queued send.
+  const version = plain(value) ? value.schemaVersion : null;
+  if (version !== 2 && version !== 3) fail();
+  object(value, ['schemaVersion', 'asOf', 'timeZone', 'habits', 'routines', 'reading', 'tasks', ...(version === 3 ? ['training'] : []), 'statistics']);
   const asOf = date(value.asOf), timeZone = zone(value.timeZone);
   // Leave enough calendar range for the explicitly published bounded windows.
   if (asOf < '1904-01-01') fail();
   const habits = parseHabits(value.habits), routines = parseRoutines(value.routines), reading = parseReading(value.reading), tasks = parseTasks(value.tasks);
   [habits, routines, reading, tasks].forEach(a => { unique(a, x => x.id); a.sort(byId); });
-  if (!habits.length && !routines.length && !reading.length && !tasks.length) fail('EMPTY_PAYLOAD');
-  const result = { schemaVersion: 2, asOf, timeZone, habits, routines, reading, tasks };
+  const training = version === 3 ? parseTraining(value.training, asOf) : null;
+  if (!habits.length && !routines.length && !reading.length && !tasks.length && !training?.gym.length && !training?.home.length) fail('EMPTY_PAYLOAD');
+  const result = { schemaVersion: version, asOf, timeZone, habits, routines, reading, tasks, ...(training ? { training } : {}) };
   result.statistics = deriveStatistics(result);
   // Do not trust client-supplied statistics or accept an arbitrary statistics object.
   sameShape(value.statistics, result.statistics);
@@ -275,8 +331,8 @@ export function buildPayload(storage, options = {}) {
       for (const [day, values] of recordDays) {
         const keys = link === 'workout' ? Object.keys(values).filter(key => key.startsWith('workout_')) : own(values, link) ? [link] : [];
         if (!keys.length) continue;
-        // Workouts enter only as a count of completed tracks. Never retain part IDs,
-        // exercise details, durations, sets, weights, health fields or gym_* records.
+        // The workout habit counts completed tracks only. Gym sets, weights and
+        // pain flags enter separately through the schema 3 training section.
         let completed = 0, minutes = 0;
         for (const key of keys) {
           const record = sourceObject(values[key]);
@@ -324,10 +380,11 @@ export function buildPayload(storage, options = {}) {
       completedSteps: [...counts.values()].reduce((n, count) => n + count, 0), totalSteps: steps.length,
       stepEntries: [...counts.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([day, count]) => ({ date: day, completedSteps: count })) };
   });
-  const payload = { schemaVersion: 2, asOf, timeZone, habits, routines, reading, tasks };
+  const payload = { schemaVersion: 3, asOf, timeZone, habits, routines, reading, tasks, training: null };
   // Canonical parsers bound records before running any statistics walk.
   payload.habits = parseHabits(habits); payload.routines = parseRoutines(routines);
   payload.reading = parseReading(reading); payload.tasks = parseTasks(tasks);
+  payload.training = parseTraining(buildTraining(storage, { asOf, timeZone }), asOf);
   sizeBound(payload);
   payload.statistics = deriveStatistics(payload);
   return validatePayload(payload);

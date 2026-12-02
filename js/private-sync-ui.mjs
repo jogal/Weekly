@@ -8,7 +8,7 @@ const messages = {
   DEVICE_MISMATCH: "別の端末に結び付いた同期です。この端末から上書きできません。元の端末を使ってください。",
   CONFLICT: "Notion 側の記録や同期状態と競合しました。自動送信は停止しています。端末の書き出しを保存し、前回の送信待ちを確認して再試行してください。競合が続く場合は、Notion の変更と元の端末を確認し、同期サーバーの管理者に復旧を依頼してください。",
   REVIEW_REQUIRED: "確認後に送信内容が変わったか、同期が停止しています。最新の JSON を確認してから再度有効にしてください。",
-  SCOPE_REVIEW_REQUIRED: "保存先を Notion に変更しました。以前の Drive 同期の許可では送信しません。Notion の保存先と共有設定、4 種類の進捗と今後追加する項目を確認し、改めて有効にしてください。",
+  SCOPE_REVIEW_REQUIRED: "保存先を Notion に変更しました。以前の Drive 同期の許可では送信しません。Notion の保存先と共有設定、5 種類の進捗と今後追加する項目を確認し、改めて有効にしてください。",
   LEGACY_PENDING_REVIEW_REQUIRED: "以前の Drive 同期など、旧方式の未確認の送信が残っています。Notion には転送しません。内容を変更せず端末に保持し、自動送信も新しい同期の有効化も停止しています。下の前回の JSON を確認し、同期サーバーの管理者に復旧を依頼してください。",
   INVALID_LOCAL_DATA: "対象の記録が未作成・空・破損、または対応できない形式です。端末の記録を確認してください。確認できないデータは送信しません。",
   PAYLOAD_TOO_LARGE: "同期対象の履歴が安全に送信できる容量を超えています。端末の記録は変更していません。一部を切り捨てたり送信したりせず、同期を停止しています。端末の書き出しを保存し、同期サーバーの管理者に確認してください。",
@@ -43,13 +43,13 @@ const overlay = document.createElement("div");
 overlay.className = "overlay ps-overlay"; overlay.id = "private-sync-modal"; overlay.hidden = true;
 overlay.innerHTML = `<section class="modal-box ps-box" role="dialog" aria-modal="true" aria-labelledby="ps-title" tabindex="-1">
   <h3 class="modal-title" id="ps-title">Notion に進捗を自動同期</h3>
-  <p class="ps-intro">初期設定はオフです。有効にすると、現在使っているタスク・習慣・日課・本の進捗をまとめて同期します。正本はこの端末に残ります。</p>
+  <p class="ps-intro">初期設定はオフです。有効にすると、現在使っているタスク・習慣・日課・本の進捗と、ジム・宅トレの筋トレ記録をまとめて同期します。正本はこの端末に残ります。</p>
   <div class="ps-notice">
-    <p>保存先は設定済みの自分の Notion ページです。タスク・習慣・日課・本の進捗を、見出しと項目ごとの記録で読めるスナップショットとして追加します。対象データは同期サーバー（Vercel）と Notion で処理されます。未確認の送信データは暗号化してサーバーの保存先（Upstash）にも一時保持されます。</p>
+    <p>保存先は設定済みの自分の Notion ページです。タスク・習慣・日課・本の進捗と筋トレ記録を、見出しと項目ごとの記録で読めるスナップショットとして追加します。対象データは同期サーバー（Vercel）と Notion で処理されます。未確認の送信データは暗号化してサーバーの保存先（Upstash）にも一時保持されます。</p>
     <p>Notion には直近 30 日分の日付別の記録と、それ以前の履歴も含む集計・件数を表示します。確認用 JSON は同期サーバーへ送る、対象項目だけに絞った元データです。Notion の表示内容そのものではなく、サーバーで読みやすい要約に変換します。</p>
     <p>送信前に、所有者自身が Notion の保存先ページと親ページの共有設定を確認し、公開や他の人への共有がないことを確かめてください。Notion API だけでは非公開を確認できません。Google ログインは所有者の本人確認だけに使い、Drive へのアクセスは要求しません。</p>
     <p>スナップショットはまず「STAGING（未完了）」として作成し、内容の書き込みが終わると「COMPLETE（完了）」と表示します。複数回の書き込みで作るため、途中の状態が見える場合があります。版番号が最も大きい「COMPLETE（完了）」のスナップショットを参照してください。ページ全体を一度に置き換える方式ではありません。自動作成した完了版は原則として直近 3 件を残し、それ以前の未編集の版を自動でアーカイブします。</p>
-    <p>送るのは名前・期限・実績・進捗・統計です。メモ・説明・感想、体重・痛みなどの健康データ、ジムの種目・重量・セットなどの詳細、過去のアーカイブ、認証情報は送りません。標準の筋トレ習慣は、実施回数などの集計だけを含みます。</p>
+    <p>送るのは名前・期限・実績・進捗・統計です。筋トレは直近 180 日分のジム Main Quest（種目・入力順・重量・回数・準備セット・記録時刻・クリア段階・「痛みあり」の印）と宅トレ（種目・回数／秒・ダンベル重量・記録時刻）を送ります。メモ・説明・感想、体重・タンパク質、AI コーチの設定や応答、過去のアーカイブ、認証情報は送りません。</p>
     <p>名前や書名、タスク名に個人情報や健康に関する内容を書いている場合、その文字も送信対象になります。名前の機微な情報は自動で取り除かれません。送信してよい名前になっているか確認してください。</p>
     <p>これは進捗を読むための限定的な同期です。完全なバックアップや複数端末の統合ではありません。「データを書き出す」も引き続き使ってください。</p>
   </div>
@@ -62,9 +62,9 @@ overlay.innerHTML = `<section class="modal-box ps-box" role="dialog" aria-modal=
   </dl>
   <p class="ps-message" id="ps-message" role="status"></p>
   <p class="ps-hint">同期の試行は、アプリ起動時・画面に戻ったとき・オンラインに戻ったとき・記録の保存後です。短時間に続けて編集した場合は、最後の保存から約 1.5 秒後にまとめて送信します。iPhone で画面を閉じている間の同期は保証できません。</p>
-  <h4 class="ps-scope-title">同期する 4 種類</h4>
+  <h4 class="ps-scope-title">同期する 5 種類</h4>
   <dl id="ps-categories" aria-label="同期対象と件数"></dl>
-  <p class="ps-hint">4 種類をまとめて有効にします。今後追加する項目や変更した名前も、自動で同期します。個別の項目選択はありません。日付が変わると統計の対象期間も更新されます。</p>
+  <p class="ps-hint">5 種類をまとめて有効にします。今後追加する項目や変更した名前も、自動で同期します。個別の項目選択はありません。日付が変わると統計の対象期間も更新されます。</p>
   <p class="ps-hint">統計は保存された実績から計算します。護符や報酬による補正は含みません。記録がない日は未記録で、失敗した証拠ではありません。「やめたいこと」はアプリと同じく、記録がない日を守れた日として集計します。</p>
   <button type="button" class="btn btn-secondary" id="ps-preview-button">送信内容を JSON で確認</button>
   <button type="button" class="btn btn-secondary" id="ps-pending-review-button" hidden>前回の送信待ちを確認</button>
@@ -73,7 +73,7 @@ overlay.innerHTML = `<section class="modal-box ps-box" role="dialog" aria-modal=
     <p class="ps-hint" id="ps-pending-explanation" hidden>前回の未確認の送信を、同じ内容・同じ識別子で確認します。停止中の場合は、この 1 回の送信を再許可します。現在の端末記録と異なる場合もあるため、名前を含めて確認してください。以前に自動同期を有効にしていて「停止」していない場合は、続けて最新の内容も送り、自動同期を再開します。</p>
     <p class="ps-hint">接続・有効化の前に、実際に送る JSON を確認してください。有効化前に内容や集計日が変わった場合は、最新の JSON をもう一度確認します。</p>
     <pre id="ps-preview" tabindex="0" aria-label="送信する JSON"></pre>
-    <label class="ps-consent"><input type="checkbox" id="ps-consent"><span id="ps-consent-label">この JSON と対象範囲を確認し、Notion の保存先と親ページが非公開で他の人に共有されていないことを自分で確認しました。4 種類すべての進捗と、今後追加・名前変更する項目を同期サーバーと設定済みの自分の Notion ページに自動送信し、古い未編集の自動作成版をアーカイブすることに同意します。名前・書名に書いた内容もそのまま送信されることを理解しました。</span></label>
+    <label class="ps-consent"><input type="checkbox" id="ps-consent"><span id="ps-consent-label">この JSON と対象範囲を確認し、Notion の保存先と親ページが非公開で他の人に共有されていないことを自分で確認しました。5 種類すべての進捗（筋トレの重量・セット・痛みの印を含む）と、今後追加・名前変更する項目を同期サーバーと設定済みの自分の Notion ページに自動送信し、古い未編集の自動作成版をアーカイブすることに同意します。名前・書名に書いた内容もそのまま送信されることを理解しました。</span></label>
   </section>
   <div class="ps-actions">
     <button type="button" class="btn btn-secondary" id="ps-connect" disabled>Google で本人確認</button>
@@ -144,6 +144,11 @@ function renderCategories(payload) {
     label.textContent = title; count.textContent = payload ? `${payload[key].length} 件` : "確認できません";
     row.append(label, count); $("ps-categories").append(row);
   });
+  const row = document.createElement("div"), label = document.createElement("dt"), count = document.createElement("dd");
+  const training = payload?.training;
+  label.textContent = "筋トレ（直近180日）";
+  count.textContent = training ? `ジム ${training.gym.length} 日・宅トレ ${training.home.length} 日` : "確認できません";
+  row.append(label, count); $("ps-categories").append(row);
 }
 async function run(action) {
   reviewError = null;
