@@ -27,3 +27,6 @@
 .ps-box [hidden] { display: none !important; }
 
 @media (max-width: 360px) { #ps-categories { grid-template-columns: 1fr; } }
+
+.mini-btn.ps-alert { color: #ffb4a8; border-color: rgba(255, 120, 100, .55); background: rgba(255, 90, 70, .14); }
+.ps-alert[hidden] { display: none !important; }
