@@ -279,7 +279,7 @@ export function renderTodayBooks(v, day) {
   books.forEach(b => {
     const page = R.pageAt(b, day), n = R.readOn(b, day), ratio = b.pages ? Math.min(1, page / b.pages) : 0;
     const card = button("", "hb-card rd-book" + (n ? " done" : ""), () => (b.status === "done" ? openBook(b.id) : openPage(b.id, day)));
-    card.style.setProperty("--c", "#8fb3d9");
+    card.style.setProperty("--c", "#80a7d9");
     const e = R.bookDayGold(b, day);
     card.innerHTML = `<div class="hb-icon" aria-hidden="true">${b.status === "done" ? "🎉" : "📖"}</div>
       <div class="hb-main"><div class="hb-name">${esc(b.title)}</div>
