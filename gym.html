@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ジム⚡">
-<meta name="theme-color" content="#08090b">
+<meta name="theme-color" content="#0c0806">
 <title>GYM QUEST — 筋トレ記録</title>
 <link rel="manifest" href="gym-manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -16,9 +16,9 @@
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 :root{
-  --bg:#0c0c0e; --panel:#131316; --panel2:#1b1b1f; --line:#28282e;
-  --txt:#f0f0f2; --dim:#96969e; --faint:#55555e;
-  --bolt:#ffb300; --green:#9FE5A8; --gold:#c8a557;
+  --bg:#0f0c08; --panel:#17130e; --panel2:#1f1b16; --line:#2d2822;
+  --txt:#f3f0ea; --dim:#9b968f; --faint:#5a554f;
+  --bolt:#ffb300; --green:#9FE5A8; --gold:#be9440;
   --shadow:transparent;
   --cond:"Barlow Condensed","Noto Sans JP",sans-serif;
   color-scheme:dark;
@@ -112,7 +112,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
   line-height:1.05; font-family:var(--cond); }
 .step-val small { font-size:12px; color:var(--dim); font-weight:500; letter-spacing:.2em; }
 #log-btn { width:100%; min-height:58px; font-size:16px; font-weight:700; cursor:pointer;
-  background:var(--bolt); color:#0c0c0e; border:none; letter-spacing:.3em;
+  background:var(--bolt); color:#0f0c08; border:none; letter-spacing:.3em;
   font-family:var(--cond); }
 #log-btn:active { opacity:.6; }
 
@@ -149,7 +149,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 
 /* Workout mode (TODAY) */
 .bolt-btn { width:100%; min-height:58px; font-size:16px; font-weight:700; cursor:pointer;
-  background:var(--bolt); color:#0c0c0e; border:none; letter-spacing:.3em;
+  background:var(--bolt); color:#0f0c08; border:none; letter-spacing:.3em;
   font-family:var(--cond); }
 .bolt-btn:active { opacity:.6; }
 .ghost-btn { width:100%; min-height:48px; font-size:13px; cursor:pointer;
@@ -1237,7 +1237,7 @@ function renderActive(root, sess){
   const n=tpl.exercises.length;
   const i=Math.min(Math.max(sess.curEx||0,0), n-1);
   const exDef=tpl.exercises[i];
-  const part=PART_MAP[exDef.part]||{label:exDef.part,color:"#999"};
+  const part=PART_MAP[exDef.part]||{label:exDef.part,color:"#9d9891"};
   const allSessions=TD.loadSessions();
   const hist=core.sessionHistory(logs, exDef.ex,
     {beforeISO:sess.startedAt, slot:exDef.slot, sessions:allSessions,daily:TD.loadDaily()});
