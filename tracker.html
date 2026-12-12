@@ -617,6 +617,7 @@ textarea.field-input { height:76px; resize:vertical; }
 </style>
 <link rel="stylesheet" href="css/weekly-theme.css">
 <link rel="stylesheet" href="css/reading.css">
+<link rel="stylesheet" href="css/refine.css">
 </head>
 <body data-app="tracker">
 <div id="app">
@@ -624,10 +625,10 @@ textarea.field-input { height:76px; resize:vertical; }
     <p id="app-title">
       <span>Weekly <span class="t-red">Quest</span><span class="t-jp">週間クエスト</span></span>
       <span>
-        <a class="mini-btn" href="gym.html" style="text-decoration:none">GYM</a>
-        <button type="button" class="mini-btn" id="rd-open" title="本棚（読書記録）">本棚</button>
-        <button type="button" class="mini-btn" id="nl-import" title="Neuro Learnの学習を取り込む">🧠</button>
-        <button type="button" class="mini-btn" id="menu-open">設定</button>
+        <a class="mini-btn icon-btn" href="gym.html" style="text-decoration:none" aria-label="GYM" title="GYM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></a>
+        <button type="button" class="mini-btn icon-btn" id="rd-open" aria-label="本棚" title="本棚（読書記録）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg></button>
+        <button type="button" class="mini-btn icon-btn" id="nl-import" aria-label="Neuro Learn" title="Neuro Learnの学習を取り込む"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M12 5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8a3 3 0 0 0 .5 5A3 3 0 0 0 7 18a2.5 2.5 0 0 0 5 1M12 5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8a3 3 0 0 1-.5 5 3 3 0 0 1-2.5 5 2.5 2.5 0 0 1-5 1"/></svg></button>
+        <button type="button" class="mini-btn icon-btn" id="menu-open" aria-label="設定" title="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </span>
     </p>
   </div>
@@ -715,6 +716,8 @@ textarea.field-input { height:76px; resize:vertical; }
   </div>
 </div>
 
+<script src="js/ui-dialog.js"></script>
+<script src="js/ui-icons.js"></script>
 <script>
 // ── Constants ────────────────────────────────────────────────────────────────
 const DAYS    = ["月","火","水","木","金","土","日"];
@@ -1036,7 +1039,7 @@ function openHeroZoom(src,jobName,lvl){
   img.classList.remove("anim2","monk-idle"); clip.style.width="";
   img.onload=()=>sizeHeroSprite(img);
   img.src=src;
-  ov.querySelector(".hero-zoom-job").textContent="JOB─"+jobName;
+  ov.querySelector(".hero-zoom-job").textContent=jobName;
   ov.querySelector(".hero-zoom-lvl").textContent="Lv."+lvl;
   ov.style.display="flex";
 }
@@ -1076,13 +1079,13 @@ function renderStatus(){
   hero.innerHTML=`
     <span class="hero-sprite-box"><span class="hero-sprite-clip"><img class="hero-sprite" alt="${jobName}"></span></span>
     <div class="hero-info">
-      <div class="hero-job">JOB─${jobName}</div>
+      <div class="hero-job">${jobName}</div>
       ${STAT_DEFS.map(s=>{
         const t=tracks.find(x=>x.id===s.id);
         if(!t)return "";
         const pct=Math.round(t.lvl/maxStat*100);
         return `<div class="char-stat-row">
-          <span class="char-stat-lbl">${t.icon} ${s.label}</span>
+          <span class="char-stat-lbl"><i class="stat-dot" style="background:${t.color}" aria-hidden="true"></i>${s.label}</span>
           <div class="char-stat-bar"><div class="char-stat-fill" style="width:${pct}%;background:${t.color}"></div></div>
           <span class="char-stat-val">${t.lvl}</span>
         </div>`;
@@ -1502,8 +1505,8 @@ document.getElementById("import-btn").onclick=()=>{
         // 読書記録(wt_reading_v1)。これを含まない古いバックアップでは今の読書記録をそのまま残す
         if(d.readingData&&typeof d.readingData==="object")localStorage.setItem("wt_reading_v1",JSON.stringify(d.readingData));
         persist();render();showToast("✅ 復元しました");
-      }catch(err){ alert("データを読み込めませんでした"); }
-  },()=>alert("ファイルを開けませんでした"));
+      }catch(err){ UIDialog.alert("データを読み込めませんでした"); }
+  },()=>UIDialog.alert("ファイルを開けませんでした"));
 };
 
 // ── PWA service worker ────────────────────────────────────────────────────────
@@ -1902,11 +1905,11 @@ function renderToday() {
   const active = s.habits.filter(h => !h.archived);
 
   const top = el("div", "hb-top");
-  top.innerHTML = `<div><p class="eyebrow">HABITS</p><label class="hb-pick"><h1>${dayLabel(day, s.today)}</h1>
+  top.innerHTML = `<div><label class="hb-pick"><h1>${dayLabel(day, s.today)}</h1>
       <input type="date" max="${s.today}" value="${day}" aria-label="記録する日を選ぶ"></label></div>
     <div class="hb-wallet">
-      <button type="button" class="hb-pill gold" aria-label="ゴールド ${fmt(H.balance(s.reward))}。ショップを開く">🪙 ${fmt(H.balance(s.reward))}</button>
-      <span class="hb-pill shield" title="まもりの護符" aria-label="まもりの護符 ${H.shieldCount(s.reward)}個">🧿 ${H.shieldCount(s.reward)}</span>
+      <button type="button" class="hb-pill gold" aria-label="ゴールド ${fmt(H.balance(s.reward))}。ショップを開く">${UIIcon.coin}${fmt(H.balance(s.reward))}</button>
+      <span class="hb-pill shield" title="まもりの護符" aria-label="まもりの護符 ${H.shieldCount(s.reward)}個">${UIIcon.shield}${H.shieldCount(s.reward)}</span>
       ${H.unusedTickets(s.reward).length ? `<button type="button" class="hb-pill tk" aria-label="未使用のごほうびチケット ${H.unusedTickets(s.reward).length}枚">🎟️ ${H.unusedTickets(s.reward).length}</button>` : ""}
       <button type="button" class="hb-add" aria-label="習慣・日課・タスクを追加">＋</button>
     </div>`;
@@ -2024,7 +2027,7 @@ function habitCard(h, day, ctx, isOff = false) {
   c.innerHTML = `<div class="hb-fill"></div>
     <div class="hb-icon" aria-hidden="true">${esc(h.icon)}</div>
     <div class="hb-main"><div class="hb-name">${esc(h.name)}</div>
-      <div class="hb-sub">${st.n > 0 ? `<span class="hb-streak">🔥${H.streakLabel(st)}</span>` : ""}${esc(sub)}</div></div>
+      <div class="hb-sub">${st.n > 0 ? `<span class="hb-streak">${UIIcon.flame}${H.streakLabel(st)}</span>` : ""}${esc(sub)}</div></div>
     <button type="button" class="hb-ring" aria-label="${esc(h.name)}を${ach ? "記録済み。タップで変更" : "記録"}">
       ${ringSvg(52, 4, Math.min(1, p / t), h.color)}<span class="hb-glyph">${glyph}</span></button>`;
   const ring = c.querySelector(".hb-ring");
@@ -2259,8 +2262,8 @@ function openEditor(hid) {
     box.appendChild(el("p", "hb-note", "目標を変えると、まだ確定していない直近7日のゴールドも新しい目標で計算し直されます。"));
 
     const row = el("div", "btn-row");
-    if (orig) row.appendChild(btn("アーカイブ", "btn btn-secondary", () => {
-      if (!confirm(`「${orig.name}」をアーカイブしますか？これまでの記録とゴールドは残ります。`)) return;
+    if (orig) row.appendChild(btn("アーカイブ", "btn btn-secondary", async () => {
+      if (!(await UIDialog.confirm(`「${orig.name}」をアーカイブしますか？これまでの記録とゴールドは残ります。`, { ok: "アーカイブ" }))) return;
       const list = loadState().habits.map(x => x.id === orig.id ? { ...x, archived: true, archivedOn: H.addDays(s.today, 1) } : x);
       saveHabits(list); closeSheet(); render(); showToast("アーカイブしました");
     }));
@@ -2527,8 +2530,8 @@ function openRoutineEditor(rid, avoid = false) {
     }
     if (msg) box.appendChild(el("p", "hb-note", esc(msg)));
     const row = el("div", "btn-row");
-    if (orig) row.appendChild(btn("削除", "btn btn-secondary", () => {
-      if (!confirm(`「${orig.name}」を消しますか？統計からも消えます（もらったゴールドはそのまま）。`)) return;
+    if (orig) row.appendChild(btn("削除", "btn btn-secondary", async () => {
+      if (!(await UIDialog.confirm(`「${orig.name}」を消しますか？統計からも消えます（もらったゴールドはそのまま）。`, { ok: "消す", danger: true }))) return;
       closeSheet();
       changeTodo((t, st) => T.archiveRoutine(t, orig.id, st.today), `${what}を消しました`);
     }));
@@ -2551,7 +2554,6 @@ function renderTasks(v, s, day) {
   const open = T.openTasks(s.todo), done = T.doneTasks(s.todo);
   v.appendChild(sectionHead("大きなタスク", "大きなタスクを追加", () => openTaskCreate()));
   const list = [...open, ...done.filter(t => t.doneOn === day)];
-  if (!list.length) v.appendChild(el("p", "td-empty", "論文・申告など時間のかかることを、小さなステップに分けて進めましょう。"));
   list.forEach(t => v.appendChild(taskBox(t, s, day)));
   if (done.length) {
     const a = btn(`完了したタスク（${done.length}）`, "hb-link", openDoneTasks);
@@ -2562,7 +2564,7 @@ function renderTasks(v, s, day) {
 function taskSub(t, today) {
   const p = T.taskProgress(t), di = !t.doneOn && T.dueInfo(t, today);
   return [di ? `<span class="td-due ${di.level}">${di.label}</span>` : "",
-    t.doneOn ? "" : `🪙${t.reward}G`,
+    t.doneOn ? "" : `${t.reward}G`,
     t.doneOn ? `✓ ${esc(dayLabel(t.doneOn, today))}に完了` : "",
     p.total ? `ステップ ${p.done}/${p.total}` : "ステップなし"].filter(Boolean).join(" · ");
 }
@@ -2716,8 +2718,8 @@ function openTaskEdit(tid) {
     });
     if (msg) box.appendChild(el("p", "hb-note", esc(msg)));
     const row = el("div", "btn-row");
-    row.appendChild(btn("削除", "btn btn-secondary", () => {
-      if (!confirm(`「${orig.name}」を削除しますか？このタスクでもらったゴールドも（確定前の分は）なくなります。`)) return;
+    row.appendChild(btn("削除", "btn btn-secondary", async () => {
+      if (!(await UIDialog.confirm(`「${orig.name}」を削除しますか？このタスクでもらったゴールドも（確定前の分は）なくなります。`, { ok: "消す", danger: true }))) return;
       closeSheet();
       openTaskIds.delete(tid);
       changeTodo(x => T.deleteTask(x, tid), "タスクを削除しました");
@@ -2773,8 +2775,8 @@ function renderRewardCard(wrap) {
   const saved = Object.values(r.freezes).reduce((a, x) => a + x.length, 0);
   wrap.appendChild(el("p", "section-label", "ゴールドともちもの"));
   const card = el("div", "stats-card");
-  card.innerHTML = `<div class="rw-top"><div class="rw-gold">🪙 ${fmt(H.balance(r))}<small>G</small></div>
-      <div class="rw-shield">🧿 まもりの護符 ${H.shieldCount(r)}/${H.SHIELD_MAX}${saved ? `<br>${saved}回 連続記録を守りました` : ""}</div></div>
+  card.innerHTML = `<div class="rw-top"><div class="rw-gold">${UIIcon.coin}${fmt(H.balance(r))}<small>G</small></div>
+      <div class="rw-shield">${UIIcon.shield}まもりの護符 ${H.shieldCount(r)}/${H.SHIELD_MAX}${saved ? `<br>${saved}回 連続記録を守りました` : ""}</div></div>
     <div class="rw-today">今日 +${H.goldOn(r, s.today)}G ・ 直近7日 +${week}G</div>`;
   const ms = H.medals(r);
   const md = el("div", "rw-medals");
@@ -2782,18 +2784,24 @@ function renderRewardCard(wrap) {
     const h = s.habits.find(x => x.id === m.habitId);
     md.appendChild(el("span", "rw-medal", `${H.medalIcon(m.unit, m.tier)} ${esc(h?.icon || "")}${esc(h?.name || "")} ${m.tier}${m.unit === "w" ? "週" : "日"}`));
   });
-  else md.appendChild(el("span", "rw-medal", "🥉 7日続けると最初のメダル"));
+  else md.appendChild(el("span", "rw-medal", "7日続けると最初のメダル"));
   card.appendChild(md);
   const nTk = H.unusedTickets(r).length;
   const rwBtns = el("div", "btn-row rw-btns");
-  rwBtns.appendChild(btn("🛒 ショップを開く", "btn btn-primary rw-shop", () => openShop()));
-  rwBtns.appendChild(btn(`🎟️ チケット${nTk ? `（${nTk}）` : ""}`, "btn btn-secondary rw-tk", () => openTickets(),
+  rwBtns.appendChild(btn("ショップを開く", "btn btn-primary rw-shop", () => openShop()));
+  rwBtns.appendChild(btn(`チケット${nTk ? `（${nTk}）` : ""}`, "btn btn-secondary rw-tk", () => openTickets(),
     { "aria-label": `ごほうびチケット 未使用${nTk}枚` }));
   card.appendChild(rwBtns);
-  card.appendChild(el("p", "rw-rules",
+  const rulesBtn = btn("ゴールドのルール ›", "rw-rules-toggle", () => {
+    const open = rules.hidden; rules.hidden = !open; rulesBtn.setAttribute("aria-expanded", String(open));
+    rulesBtn.textContent = open ? "ゴールドのルール ⌄" : "ゴールドのルール ›";
+  }, { "aria-expanded": "false" });
+  card.appendChild(rulesBtn);
+  const rules = card.appendChild(el("p", "rw-rules",
     `目標を達成 +${H.GOLD.base}G ・ 連続2日目から1日ごとに +${H.GOLD.streakStep}G（最大 +${H.GOLD.streakCap}G）<br>`
     + `週N回の目標を達成 +${H.GOLD.weekGoal}G〜 ・ その日の予定をすべて達成 +${H.GOLD.perfect}G<br>`
     + `7・30・100・365日連続でメダルとボーナス ・ 休息日は連続記録を保ちます`));
+  rules.hidden = true;
   wrap.appendChild(card);
   renderQuestCard(wrap, s);
 }
@@ -2858,7 +2866,7 @@ function openQuests(seg = "active") {
   updateQuestBadge(board);
   sheet(box => {
     const head = el("div", "hb-sheet-head");
-    head.innerHTML = `<h3 class="modal-title">📜 クエスト掲示板</h3><span class="hb-pill" aria-label="所持ゴールド">🪙 ${fmt(H.balance(s.reward))}</span>`;
+    head.innerHTML = `<h3 class="modal-title">クエスト掲示板</h3><span class="hb-pill" aria-label="所持ゴールド">${UIIcon.coin}${fmt(H.balance(s.reward))}</span>`;
     box.appendChild(head);
     const ready = Q.claimableQuests(board).length;
     const sg = el("div", "hb-seg");
@@ -2920,8 +2928,8 @@ function renderWishShop(box, s) {
       <div class="shop-main"><div class="shop-name">${esc(w.name)}</div>
         <div class="shop-desc">${days ? `頑張り約${days}日分` : "ゴールドでチケットと交換"}${have ? ` ・ 所持 ${have}枚` : ""}</div></div>`;
     row.querySelector(".shop-main").appendChild(btn("編集", "wish-edit", () => openWishEditor(w.id), { "aria-label": `${w.name}を編集` }));
-    const b = btn(`${fmt(w.price)}G`, "shop-btn", () => {
-      if (!confirm(`「${w.name}」のチケットを ${fmt(w.price)}G で買いますか？`)) return;
+    const b = btn(`${fmt(w.price)}G`, "shop-btn", async () => {
+      if (!(await UIDialog.confirm(`「${w.name}」のチケットを ${fmt(w.price)}G で買いますか？`, { ok: "買う" }))) return;
       const res = H.buyTicket(loadState().reward, w.id, s.today);
       if (!res.ok) { showToast(res.reason === "gold" ? "ゴールドが足りません" : "買えませんでした"); return; }
       write(H.KEYS.reward, res.state); render(); openShop("wish");
@@ -2963,8 +2971,8 @@ function openWishEditor(id) {
     if (orig) box.appendChild(el("p", "hb-note", "名前や値段を変えても、買ったチケットはそのままです。"));
     if (msg) box.appendChild(el("p", "hb-note", esc(msg)));
     const row = el("div", "btn-row");
-    if (orig) row.appendChild(btn("削除", "btn btn-secondary", () => {
-      if (!confirm(`「${orig.name}」をごほうびリストから消しますか？買ったチケットは残ります。`)) return;
+    if (orig) row.appendChild(btn("削除", "btn btn-secondary", async () => {
+      if (!(await UIDialog.confirm(`「${orig.name}」をごほうびリストから消しますか？買ったチケットは残ります。`, { ok: "消す", danger: true }))) return;
       write(H.KEYS.reward, H.deleteWish(loadState().reward, orig.id)); render(); openShop("wish"); showToast("ごほうびを消しました");
     }));
     row.appendChild(btn("キャンセル", "btn btn-secondary", () => openShop("wish")));
@@ -2982,7 +2990,7 @@ function openTickets(seg = "unused") {
   const md = k => k.slice(5).replace("-", "/");
   sheet(box => {
     const head = el("div", "hb-sheet-head");
-    head.innerHTML = `<h3 class="modal-title">🎟️ ごほうびチケット</h3><span class="hb-pill" aria-label="所持ゴールド">🪙 ${fmt(H.balance(r))}</span>`;
+    head.innerHTML = `<h3 class="modal-title">ごほうびチケット</h3><span class="hb-pill" aria-label="所持ゴールド">${UIIcon.coin}${fmt(H.balance(r))}</span>`;
     box.appendChild(head);
     const sg = el("div", "hb-seg");
     sg.appendChild(btn(`未使用（${unused.length}）`, seg === "unused" ? "on" : "", () => openTickets("unused")));
@@ -2991,15 +2999,15 @@ function openTickets(seg = "unused") {
     const list = seg === "unused" ? unused : used;
     if (!list.length) {
       box.appendChild(el("p", "hb-empty", seg === "unused" ? "チケットはありません。<br>ショップの「ごほうび」でゴールドと交換できます。" : "まだ使ったチケットはありません。"));
-      if (seg === "unused") box.appendChild(btn("🛒 ごほうびを見る", "btn btn-primary rw-shop", () => openShop("wish")));
+      if (seg === "unused") box.appendChild(btn("ごほうびを見る", "btn btn-primary rw-shop", () => openShop("wish")));
     }
     list.forEach(t => {
       const row = el("div", "shop-row tk-row" + (t.usedOn ? " used" : ""));
       row.innerHTML = `<div class="shop-ico" aria-hidden="true">${esc(t.icon)}</div>
         <div class="shop-main"><div class="shop-name">${esc(t.name)}</div>
           <div class="shop-desc">${t.usedOn ? `使用 ${md(t.usedOn)} ・ ` : ""}交換 ${md(t.boughtOn)} ・ ${fmt(t.price)}G</div></div>`;
-      if (!t.usedOn) row.appendChild(btn("使う", "shop-btn tk-use", () => {
-        if (!confirm(`「${t.name}」のチケットを使いますか？使ったチケットは戻せません。`)) return;
+      if (!t.usedOn) row.appendChild(btn("使う", "shop-btn tk-use", async () => {
+        if (!(await UIDialog.confirm(`「${t.name}」のチケットを使いますか？使ったチケットは戻せません。`, { ok: "使う" }))) return;
         const res = H.useTicket(loadState().reward, t.id, s.today);
         if (!res.ok) { showToast("このチケットは使えません"); return; }
         write(H.KEYS.reward, res.state); render(); openTickets("unused");
@@ -3015,7 +3023,7 @@ function openShop(kind = "wish") {
   const s = loadState(), r = s.reward, bal = H.balance(r);
   sheet(box => {
     const head = el("div", "hb-sheet-head");
-    head.innerHTML = `<h3 class="modal-title">🛒 ショップ</h3><span class="hb-pill" aria-label="所持ゴールド">🪙 ${fmt(bal)}</span>`;
+    head.innerHTML = `<h3 class="modal-title">ショップ</h3><span class="hb-pill" aria-label="所持ゴールド">${UIIcon.coin}${fmt(bal)}</span>`;
     box.appendChild(head);
     const seg = el("div", "hb-seg");
     H.SHOP_KINDS.forEach(k => seg.appendChild(btn(k.label, k.kind === kind ? "on" : "", () => openShop(k.kind))));
@@ -3026,8 +3034,8 @@ function openShop(kind = "wish") {
       row.innerHTML = `<div class="shop-ico">${it.icon}</div>
         <div class="shop-main"><div class="shop-name">${esc(it.name)}</div><div class="shop-desc">${esc(it.desc)}（所持 ${H.shieldCount(r)}/${H.SHIELD_MAX}）</div></div>`;
       const full = H.shieldCount(r) >= H.SHIELD_MAX;
-      const b = btn(full ? "満タン" : `${fmt(it.price)}G`, "shop-btn", () => {
-        if (!confirm(`「${it.name}」を ${fmt(it.price)}G で買いますか？`)) return;
+      const b = btn(full ? "満タン" : `${fmt(it.price)}G`, "shop-btn", async () => {
+        if (!(await UIDialog.confirm(`「${it.name}」を ${fmt(it.price)}G で買いますか？`, { ok: "買う" }))) return;
         const res = H.purchase(loadState().reward, it.id, s.today);
         if (!res.ok) { showToast(res.reason === "gold" ? "ゴールドが足りません" : "買えませんでした"); return; }
         write(H.KEYS.reward, res.state); render(); openShop(kind);
@@ -3132,7 +3140,7 @@ function dayDetail(o, key) {
 }
 // 日をタップしたときの内訳と「この日の記録を開く」
 function detailBox(o) {
-  const box = el("div", "so-detail"), info = el("p", "so-info", "日をタップすると内訳を表示");
+  const box = el("div", "so-detail"), info = el("p", "so-info", "");
   const jump = el("button", "so-jump", "この日の記録を開く ›"); jump.type = "button"; jump.hidden = true;
   let cur = null;
   jump.onclick = () => { if (!cur) return; window.HabitUI.openDay(cur); tab = "today"; render(); };
@@ -3206,10 +3214,10 @@ function statsRecords(o, from, end) {
   const t = window.periodTotals ? periodTotals(from, end) : null;
   const card = el("div", "stats-card so-rec-card");
   card.innerHTML = `<div class="so-recs">
-      <div class="so-rec"><em aria-hidden="true">🔥</em><b>${cur}<small>${unit}</small></b><span>いまの連続（${+o.today.slice(5, 7)}/${+o.today.slice(8)}時点）</span></div>
-      <div class="so-rec"><em aria-hidden="true">🏅</em><b>${best}<small>${unit}</small></b><span>最長連続</span></div>
-      <div class="so-rec"><em aria-hidden="true">✅</em><b>${count}</b><span>完了数</span></div>
-      <div class="so-rec"><em aria-hidden="true">🏁</em><b>${rate == null ? "—" : rate + "<small>%</small>"}</b><span>成功率</span></div>
+      <div class="so-rec"><em aria-hidden="true">${UIIcon.flame}</em><b>${cur}<small>${unit}</small></b><span>いまの連続（${+o.today.slice(5, 7)}/${+o.today.slice(8)}時点）</span></div>
+      <div class="so-rec"><em aria-hidden="true">${UIIcon.medal}</em><b>${best}<small>${unit}</small></b><span>最長連続</span></div>
+      <div class="so-rec"><em aria-hidden="true">${UIIcon.check}</em><b>${count}</b><span>完了数</span></div>
+      <div class="so-rec"><em aria-hidden="true">${UIIcon.flag}</em><b>${rate == null ? "—" : rate + "<small>%</small>"}</b><span>成功率</span></div>
     </div>${t ? `<p class="so-note">この期間の記録 ${t.total}件 ・ 活動 ${t.active}日 ・ ${t.minLabel}</p>` : ""}`;
   return card;
 }

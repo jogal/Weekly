@@ -38,6 +38,7 @@ function seedRecords() {
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.accept());
+  await require('./ui-dialog-helper.cjs').autoAcceptUIDialogs(p);
   await p.clock.install({ time: new Date('2026-10-18T10:00:00+09:00') });
   await p.addInitScript(rec => {
     if (sessionStorage.getItem('qa-seeded')) return;
@@ -55,7 +56,7 @@ function seedRecords() {
   assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'status', 'stats']);
   assert.equal(await p.locator('#gcal-open').count(), 0);
   assert.equal(await balance(), 100);
-  assert.match(await p.locator('.hb-card', { hasText: '専門医勉強' }).innerText(), /🔥6日/);
+  assert.match(await p.locator('.hb-card', { hasText: '専門医勉強' }).innerText(), /6日/);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-today-start.png') });
 
   // 2) 専門医リングをタップ → 7日連続のメダル演出、ゴールド 10+6+50
@@ -164,8 +165,9 @@ function seedRecords() {
   await p.locator('#status-view .btn-primary', { hasText: 'ショップ' }).click();
   await p.locator('#hb-sheet .hb-seg button', { hasText: 'どうぐ' }).click();
   await p.locator('#hb-sheet .shop-row', { hasText: 'まもりの護符' }).locator('.shop-btn').click();
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('wt_reward_v1')).purchases.length === 1);
   assert.equal((await gold()).purchases.length, 1);
-  assert.match(await p.locator('#hb-sheet .hb-pill').innerText(), /🪙 86$/);
+  assert.match(await p.locator('#hb-sheet .hb-pill').innerText(), /^86$/);
   // ショップは「ごほうび」と「どうぐ」だけ。称号・おとも・背景は廃止
   assert.deepEqual(await p.locator('#hb-sheet .hb-seg button').allInnerTexts(), ['ごほうび', 'どうぐ']);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-shop.png') });

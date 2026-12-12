@@ -70,7 +70,7 @@ const server = http.createServer((req,res)=>{
   await p.keyboard.press('Escape');
   assert.equal(await sheet.count(),0);
   assert.match(await p.locator('[data-exercise="ベンチプレス"] .quest-ex-meta').innerText(),/62\.5kg×9・1セット/);
-  assert.match(await p.locator('.quest-next').innerText(),/あと2種目でクリア/);
+  assert.match(await p.locator('#today-quest .quest-count').innerText(),/あと2種目でクリア/);
   assert.match(await p.locator('.quest-part-tab[data-part="chest"]').innerText(),/1\/2/);
   await p.locator('[data-exercise="インクラインダンベルプレス"]').click();
   await sheet.locator('.sheet-back').click({position:{x:20,y:20}});

@@ -65,7 +65,7 @@ async function pickEx(page,ex){
     const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('gym_logs')));
     assert.deepEqual(stored.slice(0,3),oldLogs);
     assert.deepEqual(stored.slice(3).map(s=>[s.kg,s.reps]),[[50,10],[60,8],[50,8]]);
-    assert.equal(await p.locator('#today-quest .quest-count').innerText(),'1 / 3 CLEAR');
+    assert.equal(await p.locator('#today-quest .quest-count').innerText(),'あと2種目でクリア');
     await p.getByRole('button',{name:'余裕あり',exact:true}).click();
     assert.equal(await p.locator('.target-challenge').count(),1);
     await p.locator('.target-challenge summary').click();

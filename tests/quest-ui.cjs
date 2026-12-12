@@ -45,6 +45,7 @@ function seedRecords() {
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.accept());
+  await require('./ui-dialog-helper.cjs').autoAcceptUIDialogs(p);
   await p.clock.install({ time: new Date('2026-10-18T10:00:00+09:00') });
   await p.addInitScript(rec => {
     if (sessionStorage.getItem('qa-seeded')) return;

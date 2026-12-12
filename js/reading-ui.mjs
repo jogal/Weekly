@@ -159,8 +159,8 @@ export function openBook(id) {
       days.slice(0, 30).forEach(k => {
         const n = R.readOn(b, k), r = h("div", "rd-log-row");
         r.innerHTML = `<span>${slash(k)}</span><span>p.${b.log[k].page}${n ? `（+${n}）` : ""}</span>`;
-        r.appendChild(button("×", "hb-chip", () => {
-          if (!confirm(`${slash(k)} の記録を消しますか？`)) return;
+        r.appendChild(button("×", "hb-chip", async () => {
+          if (!(await UIDialog.confirm(`${slash(k)} の記録を消しますか？`, { ok: "消す", danger: true }))) return;
           updateBook(id, x => R.removeLog(x, k)); draw();
         }, { "aria-label": `${k} の記録を消す` }));
         lst.appendChild(r);
@@ -242,8 +242,8 @@ export function openEditor(id, opts = {}) {
     if (!orig && draft.status === "done") box.appendChild(h("p", "hb-note", "読了で登録した本は記録として残り、ゴールドは付きません。"));
     box.appendChild(h("p", "hb-note", `読み進めた${R.PAGES_PER_GOLD}ページごとに1G、読了した日に全ページ数×1/4のボーナス${draft.pages > 0 ? `（${R.finishBonus(draft)}G）` : ""}。`));
     const list = [];
-    if (orig) list.push(button("削除", "btn btn-secondary", () => {
-      if (!confirm(`「${orig.title}」と、その読書記録を消しますか？`)) return;
+    if (orig) list.push(button("削除", "btn btn-secondary", async () => {
+      if (!(await UIDialog.confirm(`「${orig.title}」と、その読書記録を消しますか？`, { ok: "消す", danger: true }))) return;
       const d = load(); d.books = d.books.filter(b => b.id !== id); save(d); openShelf(orig.status);
     }));
     list.push(button("保存", "btn btn-primary", () => {
