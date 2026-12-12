@@ -37,6 +37,7 @@ async function pickEx(page,ex){
   const errors=[];
   async function pageAt(width=390,seed={}){
     const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,timezoneId:'Asia/Tokyo'});
+    await require('./ui-dialog-helper.cjs').autoAcceptUIDialogs(ctx);
     // Optional locally installed fontsource fonts for offline screenshot QA.
     await ctx.route(/fonts\.googleapis\.com/,async route=>{
       if(!process.env.QA_FONTS)return route.abort();
@@ -58,12 +59,13 @@ async function pickEx(page,ex){
     return p;
   }
   const p=await pageAt();
-  const label=()=>p.locator('#today-quest .quest-count').innerText();
+  const label=()=>p.locator('#quest-hero .hero-status span').first().innerText(); // ヒーローは「N / 3 CLEAR」のまま
   const names=['懸垂','ベンチプレス','リアデルト','インクラインダンベルプレス','ラットプルダウン','ショルダープレス','サイドレイズ'];
   async function log(ex){await pickEx(p,ex);await p.locator('#log-btn').click();}
   assert.equal(await label(),'0 / 3 CLEAR');
   assert.equal(await p.locator('.quest-exercise').count(),8);
-  assert.match(await p.locator('.quest-next').innerText(),/あと3種目でクリア\s+·\s+4でBONUS\s+·\s+5でFULL（8種目から自由に）/);
+  assert.equal(await p.locator('#today-quest .quest-count').innerText(),'あと3種目でクリア');
+  assert.match(await p.locator('.quest-next').innerText(),/4種目でBONUS\s+5種目でFULL\s+8種目から自由に/);
   assert.equal(await p.locator('#adventure-route').count(),0);
   // Non-standard order, repeat sets, and 0..5 transitions.
   await log(names[2]); assert.equal(await label(),'1 / 3 CLEAR');
@@ -150,7 +152,7 @@ async function pickEx(page,ex){
   assert.ok(Math.abs(await mixed.locator('.mk-img').evaluate(img=>img.offsetWidth/img.parentElement.offsetWidth)-2)<.02);
   await mixed.locator('[data-tab="today"]').click();mixed.on('dialog',d=>d.accept());
   await mixed.locator('.set-del').first().click();
-  assert.equal(await mixed.locator('#today-quest .quest-count').innerText(),'2 / 3 CLEAR');
+  assert.equal(await mixed.locator('#today-quest .quest-count').innerText(),'あと1種目でクリア');
   assert.match(await routeText(mixed),/LOGGED/);
   // Exercise picker remains usable after switching parts and rerendering.
   await mixed.locator('.quest-more summary').click();
@@ -204,6 +206,7 @@ async function pickEx(page,ex){
   await parts.locator('.quest-more summary').click();
   await parts.getByRole('button',{name:'候補を整理'}).click();
   await parts.locator('[data-exercise="ケーブルプレスダウン"]').click();
+  await parts.waitForFunction(()=>!JSON.parse(localStorage.getItem('gym_program_v2')).templates[0].exercises.some(e=>e.ex==='ケーブルプレスダウン'));
   const afterRemove=await parts.evaluate(()=>JSON.parse(localStorage.getItem('gym_program_v2')).templates[0]);
   assert.deepEqual(afterRemove.exercises.map(e=>e.ex).slice(-1),['フレンチプレス']);
   assert.equal(afterRemove.focus,'胸＋背中＋肩＋脚 / 3 of 9');

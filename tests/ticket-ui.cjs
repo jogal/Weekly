@@ -55,7 +55,8 @@ const server = http.createServer((req, res) => {
 
   // 2) サウナのチケットを買う(確認あり) → 1,300G、所持1枚
   await sauna.locator('.shop-btn').click();
-  assert.match(dialogs.at(-1), /サウナに行く.*700G/);
+  assert.match(await p.locator('.uid-box').innerText(), /サウナに行く.*700G/);
+  await p.locator('.uid-box .uid-ok').click();
   assert.match(await p.locator('#hb-sheet .hb-pill').innerText(), /1,300/);
   assert.match(await p.locator('#hb-sheet .shop-row', { hasText: 'サウナに行く' }).innerText(), /所持 1枚/);
   assert.ok(await p.locator('#hb-sheet .shop-row', { hasText: '買い物チケット' }).locator('.shop-btn').isDisabled(), 'not enough gold');
@@ -71,6 +72,7 @@ const server = http.createServer((req, res) => {
   await p.locator('#hb-sheet .btn-primary', { hasText: '保存' }).click();
   const movie = p.locator('#hb-sheet .shop-row', { hasText: '映画を観る' });
   await movie.locator('.shop-btn').click();
+  await p.locator('.uid-box .uid-ok').click();
   await movie.locator('.wish-edit').click();
   await p.locator('#hb-sheet .hb-step input').fill('800');
   await p.locator('#hb-sheet .hb-step input').dispatchEvent('change');
@@ -86,7 +88,8 @@ const server = http.createServer((req, res) => {
   assert.match(await p.locator('#hb-sheet .tk-row', { hasText: '映画を観る' }).innerText(), /500G/);
   if (shots) await p.screenshot({ path: path.join(shots, 'ticket-list.png') });
   await p.locator('#hb-sheet .tk-row', { hasText: 'サウナに行く' }).locator('.tk-use').click();
-  assert.match(dialogs.at(-1), /使ったチケットは戻せません/);
+  assert.match(await p.locator('.uid-box').innerText(), /使ったチケットは戻せません/);
+  await p.locator('.uid-box .uid-ok').click();
   await p.waitForSelector('.hb-celebrate');
   assert.match(await p.locator('.hb-celebrate').innerText(), /REWARD TIME[\s\S]*サウナに行く/);
   assert.doesNotMatch(await p.locator('.hb-celebrate').innerText(), /\+.*G/);
@@ -104,6 +107,7 @@ const server = http.createServer((req, res) => {
   await p.locator('.hb-pill.gold').click();
   await p.locator('#hb-sheet .shop-row', { hasText: '映画を観る' }).locator('.wish-edit').click();
   await p.locator('#hb-sheet .btn-secondary', { hasText: '削除' }).click();
+  await p.locator('.uid-box .uid-ok').click();
   assert.equal(await p.locator('#hb-sheet .shop-row', { hasText: '映画を観る' }).count(), 0);
   assert.match(await p.locator('#hb-sheet .tk-link').innerText(), /1枚/);
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();

@@ -28,6 +28,7 @@ const server = http.createServer((req, res) => {
   const p = await ctx.newPage(); p.setDefaultTimeout(10000);
   p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.accept());
+  await require('./ui-dialog-helper.cjs').autoAcceptUIDialogs(p);
   await p.clock.install({ time: new Date('2026-10-18T10:00:00+09:00') });
   await p.goto(base + '/tracker.html');
   await p.waitForSelector('#today-view .hb-card');
@@ -197,7 +198,7 @@ const server = http.createServer((req, res) => {
   assert.deepEqual(await card.locator('.td-stname').evaluateAll(es => es.map(e => e.firstElementChild.textContent)), ['文献を読む', '図1を作る', '指導医に見せる', '考察を書く']);
   assert.equal((await todo()).tasks[0].steps[0].doneOn, '2026-10-18', 'saving the edit keeps step records');
 
-  assert.match(await card.innerText(), /🪙80G/);
+  assert.match(await card.innerText(), /80G/);
 
   // 6) 完了にする(+80G) → 演出が出る。今日の一覧に完了として残り、完了したタスクに入る
   await card.locator('.td-tbtn', { hasText: '完了にする' }).click();
@@ -232,6 +233,7 @@ const server = http.createServer((req, res) => {
   await brush2.click();
   await brush2.click();
   await p.locator('#hb-sheet .btn-secondary', { hasText: '削除' }).click();
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('wt_todo_v1')).routines.find(r => r.name === '歯みがき').archivedOn);
   assert.equal(await balance(), before);
   assert.equal((await todo()).routines.find(r => r.name === '歯みがき').archivedOn, '2026-10-19');
   // 消した日課は統計にも出さない(ほかの日課は出る)

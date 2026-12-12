@@ -241,6 +241,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 </style>
 <link rel="stylesheet" href="css/weekly-theme.css">
 <link rel="stylesheet" href="css/gym-quest.css">
+<link rel="stylesheet" href="css/refine.css">
 </head>
 <body data-app="gym">
 <div id="app">
@@ -252,7 +253,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
       <span>Gym <span class="t-red">Quest</span><span class="t-jp">WEEKLY / TRAINING</span></span>
       <span>
         <a class="mini-btn" href="tracker.html">QUEST</a>
-        <button type="button" class="mini-btn" id="menu-open">設定</button>
+        <button type="button" class="mini-btn icon-btn" id="menu-open" aria-label="設定" title="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </span>
     </p>
   </div>
@@ -282,6 +283,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
   </div>
 </div>
 
+<script src="js/ui-dialog.js"></script>
 <script>
 // ── 部位(週間クエストと同じID体系: wt_records の workout_<id> に対応) ──────────
 const PARTS = [
@@ -446,6 +448,21 @@ function delSet(iso){
   persist();
   if(window.TrainingUI) window.TrainingUI.reconcileDay(dateKeyOf(new Date(removed.t)));
   render();
+  return {removed,i};
+}
+// セットを消して、5秒間「元に戻す」を出す(確認ダイアログの代わり)
+function delSetUndo(iso){
+  const r=delSet(iso);
+  if(!r) return;
+  const {removed,i}=r;
+  showToast(`${removed.ex} ${fmtLoggedSet(removed)} を消しました`, {label:"元に戻す", fn:()=>{
+    if(logs.some(l=>l.t===removed.t)) return;
+    logs.splice(Math.min(i,logs.length),0,removed);
+    syncQuest(removed.part, new Date(removed.t));
+    persist();
+    if(window.TrainingUI) window.TrainingUI.reconcileDay(dateKeyOf(new Date(removed.t)));
+    render();
+  }});
 }
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
@@ -676,7 +693,7 @@ function renderGymSheet(box){
       const label=l.kind==="warmup"?"W":String(++n);
       const b=el("button","sheet-set",`<i>${label}</i>${fmtLoggedSet(l)}`); b.type="button";
       b.setAttribute("aria-label",`${label==="W"?"ウォームアップ":label+"セット目"} ${fmtLoggedSet(l)}を取り消す`);
-      b.onclick=()=>{ if(confirm(`${sel.ex} ${fmtLoggedSet(l)} を取り消す?`)) delSet(l.t); };
+      b.onclick=()=>delSetUndo(l.t);
       sets.appendChild(b);
     });
   }else sets.appendChild(el("span","sheet-empty","まだ記録なし"));
@@ -722,8 +739,8 @@ function renderPickSheet(box){
     grid.appendChild(b);
   });
   const addB=el("button","ex-btn add","＋ 種目を追加"); addB.type="button";
-  addB.onclick=()=>{
-    const name=prompt("種目名を入力");
+  addB.onclick=async ()=>{
+    const name=await UIDialog.prompt("種目名を入力", {ok:"追加"});
     if(!name||!name.trim())return;
     const n=name.trim();
     if(exListOf(cur).includes(n)){ showToast("もうあるよ"); return; }
@@ -760,7 +777,7 @@ function renderToday(root){
       row.appendChild(el("span","set-main",
         `${esc(l.ex)} <span class="set-kg">${fmtLoggedSet(l)}</span>`));
       const del=el("button","set-del","✕");
-      del.onclick=()=>{ if(confirm("このセットを消す?")) delSet(l.t); };
+      del.onclick=()=>delSetUndo(l.t);
       row.appendChild(del);
       list.appendChild(row);
     });
@@ -1323,7 +1340,7 @@ function renderActive(root, sess){
       row.appendChild(el("span","set-time",fmtTime(l.t)));
       row.appendChild(el("span","set-main",`<span class="set-kg">${fmtLoggedSet(l)}</span>`));
       const del=el("button","set-del","✕");
-      del.onclick=()=>{ if(confirm("このセットを消す?")) delSet(l.t); };
+      del.onclick=()=>delSetUndo(l.t);
       row.appendChild(del);
       dl.appendChild(row);
     });
@@ -1922,11 +1939,11 @@ function questProgramTemplate(){
   const id=active?.templateId||TD.nextWorkoutTemplateId(program);
   return {program, tpl:program.templates.find(t=>t.id===id)||program.templates[0]};
 }
-function removeQuestExercise(e,sess){
+async function removeQuestExercise(e,sess){
   if(sess||TD.activeSession()){ showToast('ワークアウト中は外せません'); return; }
   const {program,tpl}=questProgramTemplate();
   if(tpl.exercises.length<=1){ showToast('1種目以上は残してね'); return; }
-  if(!confirm(`${e.ex} をメインクエストの候補から外す?(過去の記録は消えない)`)) return;
+  if(!(await UIDialog.confirm(`${e.ex} をメインクエストの候補から外す?(過去の記録は消えない)`, {ok:"外す", danger:true}))) return;
   const i=tpl.exercises.findIndex(x=>x.ex===e.ex&&x.slot===e.slot);
   if(i<0) return;
   tpl.exercises.splice(i,1); syncQuestFocus(tpl); TD.saveProgram(program);
@@ -2065,7 +2082,7 @@ function renderQuestDashboard(root,tpl,sess=null){
   const card=el('section','card quest-card'); card.id='today-quest';
   card.setAttribute('aria-label',"Today's Main Quest");
   card.innerHTML=`<p class="card-title">TODAY’S MAIN QUEST</p><div class="quest-heading">
-    <h2 class="quest-count${view.complete?' cleared':''}">${esc(view.label)}</h2></div>
+    <h2 class="quest-count${view.complete?' cleared':' is-next'}">${view.complete?esc(view.label):`あと${view.target-view.done}種目でクリア`}</h2></div>
     <div class="quest-steps" aria-hidden="true">${Array.from({length:view.total},(_,i)=>`<span class="${i<view.done?'hit':''}"></span>`).join('')}</div>${questNext(view)}`;
   const tab=questTabOf(tpl,sess);
   card.appendChild(questPartTabs(tpl,sets,tab));
@@ -2081,7 +2098,7 @@ function renderQuestDashboard(root,tpl,sess=null){
     // 済み: 最後のセットとセット数 / まだ: 前回値(薄く)
     const mine=sets.filter(s=>s.ex===e.ex), last=mine[mine.length-1], prev=lastEx[e.ex];
     const meta=last? `${fmtKg(last.kg)}×${last.reps}・${count}セット` : prev? `前回 ${fmtKg(prev.kg)}×${prev.reps}` : '';
-    row.innerHTML=`<span class="quest-check" aria-hidden="true">${count?'✓':String(idx+1).padStart(2,'0')}</span><span class="quest-ex-name">${esc(e.ex.replace('インクラインダンベル','インクラインDB'))}</span><span class="quest-ex-meta">${esc(meta)}</span>`;
+    row.innerHTML=`<span class="quest-check" aria-hidden="true">${count?'✓':''}</span><span class="quest-ex-name">${esc(e.ex.replace('インクラインダンベル','インクラインDB'))}</span><span class="quest-ex-meta">${esc(meta)}</span>`;
     row.onclick=()=>questOrganize? removeQuestExercise(e,sess) : selectQuestExercise(e,idx,sess);
     list.appendChild(row);
   });
@@ -2103,7 +2120,8 @@ function questNext(view){
   const bonus=view.fullAt>view.target+1, full=view.fullAt>view.target;
   const tail=[bonus?`${view.target+1}でBONUS`:'',full?`${view.fullAt}でFULL`:''].filter(Boolean);
   let html;
-  if(!view.complete) html=[`あと<b>${view.target-view.done}種目</b>でクリア`,...tail].join('　·　');
+  // 見出しが「あと◯種目でクリア」なので、ここは次の段階と候補数だけ
+  if(!view.complete) return `<p class="quest-next quest-milestones">${[...tail.map(t=>t.replace('で','種目で')),`${view.total}種目から自由に`].join('　')}</p>`;
   else if(view.stage==='main') html=bonus? `クリア！　あと<b>1種目</b>でBONUS　·　${view.fullAt}でFULL` : `クリア！　あと<b>${view.fullAt-view.done}種目</b>でFULL`;
   else if(view.stage==='bonus') html=`あと<b>${view.fullAt-view.done}種目</b>でFULL CLEAR`;
   else html='FULL CLEAR！　おつかれさま';
@@ -2218,14 +2236,14 @@ function allocateSlotForTemplate(program, tpl){
   logs.forEach(l=>{ if(l.slot) used.push(l.slot); });
   return core.allocateSlotId(tpl.id, used);
 }
-function promptExercise(cur){
-  const name=prompt("種目名", cur?.ex||"");
+async function promptExercise(cur){
+  const name=await UIDialog.prompt("種目名", {value:cur?.ex||""});
   if(name===null||!name.trim()) return null;
-  const part=prompt("部位ID ("+PART_IDS.join("/")+")", cur?.part||"chest");
-  if(part===null||!PART_IDS.includes(part.trim())) { showToast("部位IDが不正です"); return null; }
-  const sets=parseInt(prompt("セット数", cur?.sets??3)||"");
+  const part=await UIDialog.choose("部位", PART_IDS.map(id=>({label:PART_MAP[id]?.label||id, value:id})));
+  if(part===null||!PART_IDS.includes(part)) return null;
+  const sets=parseInt(await UIDialog.prompt("セット数", {value:String(cur?.sets??3), type:"number", inputmode:"numeric"})||"");
   if(!(sets>=1&&sets<=10)) { showToast("セット数が不正です"); return null; }
-  const range=prompt("rep範囲 (例 6-10)", cur? cur.repMin+"-"+cur.repMax : "8-12")||"";
+  const range=await UIDialog.prompt("rep範囲 (例 6-10)", {value:cur? cur.repMin+"-"+cur.repMax : "8-12"})||"";
   const m=range.match(/^(\d+)\s*-\s*(\d+)$/);
   if(!m||parseInt(m[1])<1||parseInt(m[2])<parseInt(m[1])) { showToast("rep範囲が不正です"); return null; }
   return { ex:name.trim(), part:part.trim(), sets, repMin:parseInt(m[1]), repMax:parseInt(m[2]) };
@@ -2263,8 +2281,8 @@ function openTemplateEditor(){
         box.appendChild(b);
       });
       const reset=el("button","ghost-btn","デフォルトに戻す(全テンプレート)");
-      reset.onclick=()=>{
-        if(!confirm("Main Questを標準メニューに戻す?(過去の記録は消えない)")) return;
+      reset.onclick=async ()=>{
+        if(!(await UIDialog.confirm("Main Questを標準メニューに戻す?(過去の記録は消えない)", {ok:"戻す", danger:true}))) return;
         TD.saveProgram(TD.defaultProgram());
         showToast("デフォルトに戻しました"); draw();
       };
@@ -2288,16 +2306,16 @@ function openTemplateEditor(){
         [tpl.exercises[i-1],tpl.exercises[i]]=[tpl.exercises[i],tpl.exercises[i-1]];
         TD.saveProgram(program); draw(); };
       const ed=el("button","mini-btn","✎");
-      ed.onclick=()=>{
-        const v=promptExercise(e);
+      ed.onclick=async ()=>{
+        const v=await promptExercise(e);
         if(!v) return;
         Object.assign(e, v);          // slotは維持(履歴との紐付けを保つ)
         TD.saveProgram(program); draw();
       };
       const del=el("button","mini-btn","✕");
-      del.onclick=()=>{
+      del.onclick=async ()=>{
         if(tpl.exercises.length<=1){ showToast("テンプレートには1種目以上必要です"); return; }
-        if(!confirm(`${e.ex} を${tpl.name}から外す?(過去の記録は消えない)`)) return;
+        if(!(await UIDialog.confirm(`${e.ex} を${tpl.name}から外す?(過去の記録は消えない)`, {ok:"外す", danger:true}))) return;
         tpl.exercises.splice(i,1); TD.saveProgram(program); draw();
       };
       ops.appendChild(up); ops.appendChild(ed); ops.appendChild(del);
@@ -2306,8 +2324,8 @@ function openTemplateEditor(){
     });
     const add=el("button","ghost-btn","＋ 種目を追加");
     add.style.marginTop="10px";
-    add.onclick=()=>{
-      const v=promptExercise(null);
+    add.onclick=async ()=>{
+      const v=await promptExercise(null);
       if(!v) return;
       tpl.exercises.push({...v, slot:allocateSlotForTemplate(program, tpl)});
       TD.saveProgram(program); draw();
@@ -2380,14 +2398,14 @@ window.addEventListener("storage",e=>{
 });
 
 // AI Coach設定(endpoint URL + 任意token)。APIキーはここでは扱わない(サーバ側のみ)
-document.getElementById("ai-config-btn").onclick=()=>{
+document.getElementById("ai-config-btn").onclick=async ()=>{
   const profile=TD.loadProfile();
-  const url=prompt("AI Coach endpoint URL\n(例 https://<プロジェクト>.vercel.app/api/coach、空欄で無効化)",
-    profile.aiEndpoint||"");
+  const url=await UIDialog.prompt("AI Coach endpoint URL\n(例 https://<プロジェクト>.vercel.app/api/coach、空欄で無効化)",
+    {value:profile.aiEndpoint||"", type:"url", inputmode:"url"});
   if(url===null) return;
   let token=profile.aiToken||"";
   if(url.trim()){
-    const t=prompt("アクセストークン(サーバのCOACH_TOKEN。未設定なら空欄)", token);
+    const t=await UIDialog.prompt("アクセストークン(サーバのCOACH_TOKEN。未設定なら空欄)", {value:token});
     if(t!==null) token=t.trim();
   }
   TD.saveProfile({...profile, aiEndpoint:url.trim(), aiToken:token});

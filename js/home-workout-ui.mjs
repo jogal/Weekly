@@ -65,12 +65,13 @@ function renderCard(root) {
   const add = el("button", "home-chip add", "＋");
   add.type = "button";
   add.setAttribute("aria-label", "宅トレの種目を追加");
-  add.onclick = () => {
-    const name = prompt("宅トレの種目名");
+  add.onclick = async () => {
+    const name = await UIDialog.prompt("宅トレの種目名", { ok: "次へ" });
     if (!name || !name.trim()) return;
     if (HW.exercises(state).some(e => e.name === name.trim())) { showToast("もうあるよ"); return; }
-    const sec = confirm("秒で数える種目？\n（OK＝秒 / キャンセル＝回数）");
-    const next = HW.addExercise(state, name, sec ? "sec" : "reps");
+    const unit = await UIDialog.choose("何で数える？", [{ label: "回数", value: "reps" }, { label: "秒", value: "sec" }]);
+    if (!unit) return;
+    const next = HW.addExercise(load(), name, unit);
     save(next); pick(next, name.trim()); openSheet("home");
   };
   chips.appendChild(add);
@@ -146,7 +147,11 @@ function renderSheet(box) {
     const b = el("button", "sheet-set home", `<i>${i + 1}</i>${esc(HW.formatLog(l))}`);
     b.type = "button";
     b.setAttribute("aria-label", `${ex.name} ${HW.formatLog(l)}の記録を取り消す`);
-    b.onclick = () => { if (confirm(`${ex.name} ${HW.formatLog(l)} を取り消す?`)) { save(HW.removeLog(load(), l.t)); render(); } };
+    b.onclick = () => {
+      const before = load();
+      save(HW.removeLog(before, l.t)); render();
+      showToast(`${ex.name} ${HW.formatLog(l)} を消しました`, { label: "元に戻す", fn: () => { save(before); render(); } });
+    };
     sets.appendChild(b);
   });
   else sets.appendChild(el("span", "sheet-empty", "まだ記録なし"));
