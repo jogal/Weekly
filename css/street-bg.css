@@ -1,0 +1,13 @@
+/* Rainy jazz-bar street behind the tracker header (pixel scene baked with the pixelcore skill).
+   Only the top band shows it; it fades into the page background before the cards. */
+#street-bg { position:fixed; top:0; left:0; right:0; height:340px; z-index:0; overflow:hidden; pointer-events:none; }
+#street-bg canvas { position:absolute; left:50%; top:-40px; width:max(390px,100vw); max-width:760px; height:auto;
+  transform:translateX(-50%); image-rendering:pixelated; image-rendering:crisp-edges; }
+#street-bg::after { content:""; position:absolute; inset:0;
+  background:linear-gradient(color-mix(in srgb,var(--bg) 15%,transparent) 0,
+    color-mix(in srgb,var(--bg) 25%,transparent) 150px,
+    color-mix(in srgb,var(--bg) 70%,transparent) 215px,
+    color-mix(in srgb,var(--bg) 95%,transparent) 280px, var(--bg) 330px); }
+body.street-bg-on #app { z-index:1; background:transparent; }
+body.street-bg-on #header { background:transparent; }
+body.street-bg-on #app-title, body.street-bg-on .today-title { text-shadow:0 1px 3px #000c; }
