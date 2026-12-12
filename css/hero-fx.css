@@ -1,0 +1,52 @@
+/* Hero pixel effects (js/hero-fx.js) */
+.hfx-px, .hfx-coin { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.hfx-hero { position: absolute; background-repeat: no-repeat; pointer-events: none; }
+.hfx-flip { transform: scaleX(-1); }
+
+/* A: strike */
+.hfx-strike { position: fixed; inset: 0; z-index: 450; pointer-events: none; overflow: hidden; }
+.hfx-strike .hfx-hero { filter: drop-shadow(0 2px 0 rgba(0,0,0,.55)); }
+.hfx-burst { position: absolute; width: 64px; height: 64px; border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 10deg, var(--c) 0 8deg, transparent 8deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 40% 62%, transparent 64%);
+          mask: radial-gradient(circle, transparent 0 38%, #000 40% 62%, transparent 64%); }
+.hfx-coin { position: absolute; width: 14px; height: 14px; }
+.hfx-num { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  filter: drop-shadow(0 0 6px rgba(0,0,0,.6)); }
+.hfx-streak { font: 700 11px/1 var(--cond, sans-serif); letter-spacing: .04em; color: var(--c);
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000; white-space: nowrap; }
+.hfx-spark { position: absolute; width: 9px; height: 9px; pointer-events: none;
+  background:
+    linear-gradient(#f5d696, #f5d696) center / 9px 1px no-repeat,
+    linear-gradient(#f5d696, #f5d696) center / 1px 9px no-repeat;
+  image-rendering: pixelated; opacity: 0; animation: hfxTwinkle .7s steps(4) 1 both; }
+@keyframes hfxTwinkle { 0%{opacity:0;transform:scale(.4)} 40%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(.6)} }
+
+/* D: level up */
+.hfx-lvl { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; overflow: hidden;
+  background: rgba(10,8,5,.96); padding: 20px; cursor: pointer; }
+.hfx-rays { position: absolute; left: 50%; top: 42%; width: 760px; height: 760px; margin: -380px 0 0 -380px;
+  background: repeating-conic-gradient(rgba(212,172,104,.16) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 0 22%, transparent 62%);
+          mask: radial-gradient(circle, #000 0 22%, transparent 62%);
+  animation: hfxSpin 24s linear infinite; pointer-events: none; }
+@keyframes hfxSpin { to { transform: rotate(360deg); } }
+.hfx-title { position: relative; }
+.hfx-stage { position: relative; width: 260px; height: 196px; display: flex; align-items: flex-end; justify-content: center; }
+.hfx-stage::before { content: ""; position: absolute; bottom: -6px; left: 50%; width: 140px; height: 18px; margin-left: -70px;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(212,172,104,.45), rgba(212,172,104,0)); }
+.hfx-stage .hfx-hero { position: relative; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+.hfx-white { filter: brightness(0) invert(.95) sepia(.4) !important; }
+.hfx-flexing { animation: hfxBob .5s steps(2) infinite; }
+@keyframes hfxBob { 50% { transform: translateY(-2px); } }
+.hfx-win { position: relative; width: min(330px, 92vw); min-height: 112px; padding: 12px 16px;
+  background: #14100b; border: 2px solid #d4ac68; box-shadow: inset 0 0 0 2px #14100b, inset 0 0 0 3px #8c6832, 0 6px 24px rgba(0,0,0,.6);
+  border-radius: 3px; color: #f3f0ea; font-size: 17px; font-weight: 500; text-align: left; }
+.hfx-line { display: flex; align-items: center; justify-content: space-between; min-height: 30px; gap: 10px; }
+.hfx-line.l2 { font-size: 13px; color: #9b968f; min-height: 22px; }
+.hfx-lv { display: flex; align-items: flex-end; gap: 6px; }
+.hfx-tap { position: relative; font-size: 11px; color: rgba(255,255,255,.45); letter-spacing: .2em; opacity: 0; transition: opacity .3s; }
+.hfx-tap.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hfx-rays, .hfx-flexing { animation: none; } }
