@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { createPrivateSyncClient, ensurePrivateSyncTransport, SYNC_KEY, STOP_KEY, CONSENT_VERSION } from '../js/private-sync-client.mjs';
+import { createPrivateSyncClient, ensurePrivateSyncTransport, syncNeedsAttention, STALE_SYNC_MS, SYNC_KEY, STOP_KEY, CONSENT_VERSION } from '../js/private-sync-client.mjs';
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return { promise, resolve, reject }; };
 function fixture(existing) {
@@ -452,7 +452,7 @@ function uiFixture() {
     const e={tagName:tag,children:[],listeners:new Map(),hidden:false,disabled:false,checked:false,textContent:'',
       append(...children){this.children.push(...children);},appendChild(child){this.append(child);},replaceChildren(...children){this.children=children;},
       addEventListener(type,handler){this.listeners.set(type,handler);},dispatch(type,event={}){return this.listeners.get(type)?.(event);},
-      querySelectorAll(){return [];},getClientRects(){return [1];},focus(){document.activeElement=this;}};
+      querySelectorAll(){return [];},getClientRects(){return [1];},focus(){document.activeElement=this;},setAttribute(name,value){this[`attr:${name}`]=value;}};
     Object.defineProperty(e,'innerHTML',{set(markup){this.markup=markup;
       for(const match of markup.matchAll(/<([a-z0-9-]+)([^>]*\bid="([^"]+)"[^>]*)>([^<]*)/g)) {
         const node=element(match[1]);node.id=match[3];node.hidden=/\bhidden\b/.test(match[2]);node.disabled=/\bdisabled\b/.test(match[2]);node.textContent=match[4];nodes.set(node.id,node);
@@ -473,7 +473,7 @@ function uiFixture() {
   vm.runInNewContext(source,{document,window:{addEventListener:(type,handler)=>listeners.set(type,handler)},localStorage:{},
     fetch:()=>{throw new Error('No network allowed');},location:{assign:url=>navigations.push(url)},
     createPrivateSyncClient:options=>{clientOptions=options;return client;},buildPayload:()=>payload,validatePayload:()=>{},validateLegacyPayload:()=>{},
-    SOURCE_KEYS:new Set(['wt_habits_v1','wt_records']),SYNC_KEY,STOP_KEY,
+    SOURCE_KEYS:new Set(['wt_habits_v1','wt_records']),SYNC_KEY,STOP_KEY,syncNeedsAttention,
     setTimeout:(fn,delay)=>{assert.equal(delay,1500);timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id)});
   return {nodes,document,payload,review,hold,navigations,clientOptions,listeners,timers,savedKeys,resumes:()=>resumes,flush:()=>{const jobs=[...timers.values()];timers.clear();jobs.forEach(fn=>fn());},pauses:()=>pauses,overlay:document.body.children[0]};
 }
@@ -628,4 +628,39 @@ test('fixed diagnostic codes survive reload with the exact outbox and clear only
 test('unknown upstream text is never saved as a durable diagnostic',async()=>{
   const f=fixture();f.hook=call=>call.action==='enable'?f.respond({error:'PRIVATE_SECRET_CANARY'},503):undefined;
   await assert.rejects(f.enable());assert.ok(!f.map.get(SYNC_KEY).includes('PRIVATE_SECRET_CANARY'));
+});
+
+test('after a lost Google session, resending the old snapshot resumes auto sync and sends today right away', async () => {
+  const f=fixture(); await f.enable(); assert.equal(f.client.getState().optedIn,true);
+  f.source.value=2; f.server.connected=false;
+  await f.client.localSaved('wt_records');
+  const stuck=f.client.getState(), old=stuck.queue;
+  assert.equal(stuck.blocked,'UNAUTHENTICATED'); assert.equal(stuck.queue.payload.value,2);
+  assert.equal(syncNeedsAttention(stuck),true,'the app shows that sync stopped');
+  f.source.value=5; f.server.connected=true;
+  await f.client.connect({...f.client.pendingReview(),confirmed:true});
+  assert.equal(f.client.getState().enabled,false); assert.equal(syncNeedsAttention(f.client.getState()),true);
+  const result=await f.client.retryPending({...f.client.pendingReview(),confirmed:true});
+  assert.deepEqual(result,{resumed:true});
+  const uploads=f.calls.filter(c=>c.action==='upload');
+  assert.equal(uploads.at(-2).body.operationId,old.operationId); assert.equal(uploads.at(-2).body.payload.value,2);
+  assert.equal(uploads.at(-1).body.payload.value,5,'latest records follow the old snapshot');
+  const after=f.client.getState();
+  assert.equal(after.enabled,true); assert.equal(after.queue,null); assert.equal(after.blocked,null);
+  assert.equal(syncNeedsAttention(after),false);
+});
+test('stopping sync clears the stopped notice and a resend after Stop stays off', async () => {
+  const f=fixture(); await f.enable(); f.online=false; f.source.value=2;
+  await f.client.localSaved('wt_records'); await f.client.disable(); f.online=true;
+  assert.equal(f.client.getState().optedIn,false); assert.equal(syncNeedsAttention(f.client.getState()),false);
+  assert.deepEqual(await f.client.retryPending({...f.client.pendingReview(),confirmed:true}),{resumed:false});
+  assert.equal(f.client.getState().enabled,false);
+});
+test('stopped notice: never for users who did not opt in; stale queued sync after 3 days', () => {
+  const base={optedIn:true,enabled:true,blocked:null,queue:null,lastSyncedAt:'2026-11-17T03:48:16Z'}, at=Date.parse(base.lastSyncedAt);
+  assert.equal(syncNeedsAttention({...base,optedIn:false,enabled:false}),false);
+  assert.equal(syncNeedsAttention(base,at+STALE_SYNC_MS*10),false,'nothing waiting means nothing to send');
+  assert.equal(syncNeedsAttention({...base,queue:{}},at+STALE_SYNC_MS-1),false,'a short offline gap is not an alert');
+  assert.equal(syncNeedsAttention({...base,queue:{}},at+STALE_SYNC_MS+1),true);
+  assert.equal(syncNeedsAttention({...base,blocked:'CONFLICT'},at),true);
 });
