@@ -618,6 +618,7 @@ textarea.field-input { height:76px; resize:vertical; }
 <link rel="stylesheet" href="css/weekly-theme.css">
 <link rel="stylesheet" href="css/reading.css">
 <link rel="stylesheet" href="css/refine.css">
+<link rel="stylesheet" href="css/hero-fx.css">
 </head>
 <body data-app="tracker">
 <div id="app">
@@ -647,6 +648,7 @@ textarea.field-input { height:76px; resize:vertical; }
     <button type="button" class="menu-item" id="nl-open">🧠 Neuro Learn 自動同期</button>
     <button type="button" class="menu-item" id="inbox-open">🤖 AI受け取り箱</button>
     <button type="button" class="menu-item" id="private-sync-open">☁ Notion に進捗を同期</button>
+    <button type="button" class="menu-item" id="herofx-toggle" aria-pressed="true">🥋 キャラの演出：オン</button>
     <button type="button" class="menu-item" id="export-btn">💾 データを書き出す</button>
     <button type="button" class="menu-item" id="import-btn">📂 データを復元する</button>
     <div class="btn-row">
@@ -718,6 +720,7 @@ textarea.field-input { height:76px; resize:vertical; }
 
 <script src="js/ui-dialog.js"></script>
 <script src="js/ui-icons.js"></script>
+<script src="js/hero-fx.js"></script>
 <script>
 // ── Constants ────────────────────────────────────────────────────────────────
 const DAYS    = ["月","火","水","木","金","土","日"];
@@ -809,6 +812,14 @@ function xpBlocks(pct,n,half=true){
   return h;
 }
 // Rank title based on level
+// RPG-style stat labels: each track becomes a stat
+const STAT_DEFS=[
+  {id:"workout",   label:"ちから"},
+  {id:"medicine",  label:"ちせい"},
+  {id:"instrument",label:"センス"},
+  {id:"english",   label:"ことば"},
+  {id:"cooking",   label:"たいりょく"},
+];
 function rankTitle(lvl){
   if(lvl>=40)return "レジェンド";
   if(lvl>=30)return "達人";
@@ -1059,14 +1070,6 @@ function renderStatus(){
   const totalLvl=tracks.reduce((a,t)=>a+t.lvl,0);
   const totalXP=tracks.reduce((a,t)=>a+t.xp,0);
 
-  // RPG-style stat labels: each track becomes a stat
-  const STAT_DEFS=[
-    {id:"workout",   label:"ちから"},
-    {id:"medicine",  label:"ちせい"},
-    {id:"instrument",label:"センス"},
-    {id:"english",   label:"ことば"},
-    {id:"cooking",   label:"たいりょく"},
-  ];
   const maxStat=Math.max(10,...tracks.map(t=>t.lvl));
   // 総合レベルは各ステータスのレベルの合計なので、次に上がりそうなステータスの進み具合を大きなバーに出す
   const next=tracks.slice().sort((a,b)=>(a.span-a.into)-(b.span-b.into))[0];
@@ -1433,13 +1436,18 @@ function checkLevelUp(before, gainedXP){
     if(before[id]&&after[id].lvl>before[id].lvl)
       leveledTrack={id, label:after[id].label, lvl:after[id].lvl};
   });
-  if(leveledTrack)showLevelUp(leveledTrack);
+  if(leveledTrack)showLevelUp(leveledTrack,before,after);
   else if(gainedXP>0)showXPToast(gainedXP);
 }
 
 // ── Level-up celebration ──────────────────────────────────────────────────────
-function showLevelUp(track){
+function showLevelUp(track,before,after){
   const c = track.id==="workout" ? {icon:"💪",color:"#E57373"} : catById(track.id);
+  if(before&&after&&window.HeroFX){
+    const sum=m=>Object.values(m).reduce((a,t)=>a+t.lvl,0);
+    if(HeroFX.levelUp({stat:STAT_DEFS.find(s=>s.id===track.id)?.label, track:track.label, icon:c?.icon||"",
+      rank:rankTitle(track.lvl), from:before[track.id].lvl, to:track.lvl, totalFrom:sum(before), totalTo:sum(after)}))return;
+  }
   document.getElementById("lvl-cat").textContent=(c?.icon||"")+" "+track.label;
   document.getElementById("lvl-num").textContent="Lv. "+track.lvl;
   document.getElementById("lvl-rank").textContent=rankTitle(track.lvl);
@@ -1474,6 +1482,17 @@ function showXPToast(xp){
 // ── Settings menu ─────────────────────────────────────────────────────────────
 document.getElementById("menu-open").onclick=()=>document.getElementById("menu-modal").style.display="flex";
 document.getElementById("menu-close").onclick=()=>document.getElementById("menu-modal").style.display="none";
+// キャラの演出(習慣達成の一撃・レベルアップ画面)のオン/オフ
+function syncHeroFxToggle(){
+  const b=document.getElementById("herofx-toggle"), on=window.HeroFX?.isOn()!==false;
+  b.textContent="🥋 キャラの演出："+(on?"オン":"オフ");
+  b.setAttribute("aria-pressed",String(on));
+}
+document.getElementById("herofx-toggle").onclick=()=>{
+  HeroFX.setEnabled(!HeroFX.isOn()); syncHeroFxToggle();
+  showToast(HeroFX.isOn()?"🥋 キャラの演出をオンにしました":"キャラの演出をオフにしました");
+};
+syncHeroFxToggle();
 document.getElementById("menu-modal").addEventListener("click",e=>{
   if(e.target===e.currentTarget||e.target.closest(".menu-item"))
     document.getElementById("menu-modal").style.display="none";
@@ -1713,6 +1732,7 @@ function render(){
   else if(tab==="status")renderStatus();
   window.HabitUI?.updateQuestBadge();
   updateHomeIcon();
+  window.HeroFX?.prepare(spriteCandidates(jobState(getTracks(computeXP()))));
 }
 render();
 
@@ -1876,6 +1896,9 @@ function feedback(h, day, s0, s1, quiet = false) {
   const dg = H.balance(s1.reward) - H.balance(s0.reward);
   if (dg === 0) { if (!quiet) showToast("✅ 記録しました"); return !quiet; }
   const st = H.currentStreak(h, day, ctxOf(s1));
+  // 達成した瞬間は主人公がリングに一撃(設定でオフ、または動きを減らす設定ならトースト)
+  const ring = dg > 0 && document.querySelector(`.hb-card[data-hid="${CSS.escape(h.id)}"] .hb-ring`);
+  if (ring && window.HeroFX?.strike(ring, { gold: dg, color: h.color, streak: st.n > 1 ? `${H.streakLabel(st)}連続` : "" })) return true;
   showToast(`🪙 ${dg > 0 ? "+" : ""}${dg}G${dg > 0 && st.n > 1 ? `　🔥${H.streakLabel(st)}連続` : ""}`);
   return true;
 }
@@ -2020,6 +2043,7 @@ function habitCard(h, day, ctx, isOff = false) {
   const c = el("div", "hb-card" + (ach ? " done" : "") + (rest ? " rest" : "") + (isOff ? " off" : ""));
   c.style.setProperty("--c", h.color);
   c.style.setProperty("--p", fill.toFixed(3));
+  c.dataset.hid = h.id;
   c.tabIndex = 0;
   c.setAttribute("role", "button");
   c.setAttribute("aria-label", `${h.name}の詳細`);

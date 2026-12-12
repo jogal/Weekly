@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v98";
+const CACHE = "weekly-quest-v100";
 const ASSETS = [
   "./tracker.html",
   "./css/private-sync.css",
@@ -13,6 +13,8 @@ const ASSETS = [
   "./css/refine.css",
   "./js/ui-dialog.js",
   "./js/ui-icons.js",
+  "./js/hero-fx.js",
+  "./css/hero-fx.css",
   "./js/gym-quest.mjs",
   "./js/home-workout-core.mjs",
   "./js/home-workout-ui.mjs",
