@@ -353,3 +353,12 @@ test('stats calendar day states: done / miss / rest / off / future', () => {
   assert.equal(H.habitDayState(weekly, '2026-10-16', ctx, TODAY), 'done');
   assert.equal(H.habitDayState(weekly, '2026-10-14', ctx, TODAY), 'miss');
 });
+
+test('配色の切り替え: 以前の既定色の習慣は新しい色に、自分で選んだ色はそのまま', () => {
+  const old = H.normalizeHabit({ id: 'a', name: 'A', color: '#FFA726', createdOn: '2026-10-01' });
+  assert.equal(old.color, H.LINKS.medicine.color);
+  const mine = H.normalizeHabit({ id: 'b', name: 'B', color: '#123456', createdOn: '2026-10-01' });
+  assert.equal(mine.color, '#123456');
+  assert.ok(H.ensureHabits({ habits: [{ id: 'w', name: 'W', link: 'workout', color: '#E57373', createdOn: '2026-10-01' }] }, TODAY)
+    .habits.every(h => !['#E57373', '#8FB3D9'].includes(h.color)));
+});

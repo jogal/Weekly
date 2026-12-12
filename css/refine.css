@@ -14,13 +14,13 @@ button:active, .mini-btn:active, .hb-card:active { transform: scale(.97); }
 }
 
 /* ヘッダー: 同じ形の線アイコンボタン */
-.mini-btn.icon-btn { width:40px; min-width:40px; height:40px; padding:0; border-radius:12px; background:#121418; border-color:#23252b; color:#b9bcc5; }
+.mini-btn.icon-btn { width:40px; min-width:40px; height:40px; padding:0; border-radius:12px; background:#17130f; border-color:#2a241f; color:#c1bbb4; }
 .mini-btn.icon-btn svg { width:19px; height:19px; display:block; }
 
 /* 線アイコンと金貨 */
 .ui-ico { width:1em; height:1em; vertical-align:-.14em; flex-shrink:0; }
 .ui-coin { display:inline-block; width:.95em; height:.95em; border-radius:50%; flex-shrink:0; vertical-align:-.12em;
-  background:radial-gradient(circle at 35% 30%,#f6e2b4,#d3ad6c 60%,#a9864d); box-shadow:inset 0 0 0 1.5px #0003; }
+  background:radial-gradient(circle at 35% 30%,#ead1a1,#c89c58 60%,#9e763a); box-shadow:inset 0 0 0 1.5px #0003; }
 .hb-pill .ui-coin, .hb-pill .ui-ico { margin-right:6px; }
 .hb-pill.shield .ui-ico, .rw-shield .ui-ico { color:#9fb4d6; }
 .rw-gold .ui-coin { margin-right:10px; }
@@ -29,48 +29,48 @@ button:active, .mini-btn:active, .hb-card:active { transform: scale(.97); }
 /* ── tracker ── */
 /* 日本語の見出しラベルは字間を広げない */
 body[data-app="tracker"] .hb-group,
-body[data-app="tracker"] .section-label { font:600 12px "Noto Sans JP",sans-serif; letter-spacing:.02em; color:#8d909a; text-transform:none; }
+body[data-app="tracker"] .section-label { font:600 12px "Noto Sans JP",sans-serif; letter-spacing:.02em; color:#949088; text-transform:none; }
 
 /* 習慣カード: 面は1色。習慣色はアイコンの下地・チェック玉・下の細い進み具合の線だけ */
-body[data-app="tracker"] .hb-card { background:#121418; border-color:#202227; border-radius:18px; min-height:72px; }
+body[data-app="tracker"] .hb-card { background:#17130f; border-color:#26211c; border-radius:18px; min-height:72px; }
 body[data-app="tracker"] .hb-fill { inset:auto auto 0 0; height:2px; background:var(--c); opacity:.85; }
-body[data-app="tracker"] .hb-card.done { background:color-mix(in srgb,var(--c) 6%,#121418); border-color:color-mix(in srgb,var(--c) 22%,#202227); }
+body[data-app="tracker"] .hb-card.done { background:color-mix(in srgb,var(--c) 6%,#17130f); border-color:color-mix(in srgb,var(--c) 22%,#26211c); }
 body[data-app="tracker"] .hb-card.done .hb-fill { opacity:0; }
 body[data-app="tracker"] .hb-card.rest { border-style:dashed; border-color:#5d5140; }
-body[data-app="tracker"] .hb-icon { background:color-mix(in srgb,var(--c) 14%,#121418); font-size:21px; }
+body[data-app="tracker"] .hb-icon { background:color-mix(in srgb,var(--c) 14%,#17130f); font-size:21px; }
 body[data-app="tracker"] .hb-sub,
-body[data-app="tracker"] .hb-card.done .hb-sub { color:#8d909a; }
-body[data-app="tracker"] .hb-card.done .hb-name { color:#d8d7d2; }
-body[data-app="tracker"] .hb-streak { color:#e2c48c; display:inline-flex; align-items:center; gap:2px; }
+body[data-app="tracker"] .hb-card.done .hb-sub { color:#949088; }
+body[data-app="tracker"] .hb-card.done .hb-name { color:#dbd6ce; }
+body[data-app="tracker"] .hb-streak { color:#d6b379; display:inline-flex; align-items:center; gap:2px; }
 body[data-app="tracker"] .hb-streak .ui-ico { width:11px; height:11px; }
 body[data-app="tracker"] .hb-ring { width:46px; height:46px; background:transparent; }
 body[data-app="tracker"] .hb-ring svg { width:46px; height:46px; }
-body[data-app="tracker"] .hb-card.done .hb-ring { background:color-mix(in srgb,var(--c) 78%,#121418); }
+body[data-app="tracker"] .hb-card.done .hb-ring { background:color-mix(in srgb,var(--c) 78%,#17130f); }
 body[data-app="tracker"] .hb-glyph { font-size:18px; }
-body[data-app="tracker"] .hb-card:not(.done) .hb-glyph { color:#8d909a; font-weight:400; }
+body[data-app="tracker"] .hb-card:not(.done) .hb-glyph { color:#949088; font-weight:400; }
 
 /* 育成タブ */
 .char-stat-lbl .stat-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:8px; vertical-align:1px; }
 body[data-app="tracker"] .hero-card,
-body[data-app="tracker"] .stats-card { background:#121418; border-color:#202227; }
+body[data-app="tracker"] .stats-card { background:#17130f; border-color:#26211c; }
 .rw-medal { border-radius:8px; }
 .rw-shop, .rw-tk { letter-spacing:.04em; }
-.rw-rules-toggle { display:block; margin:14px 0 0; padding:6px 0; border:0; background:none; color:#8d909a; font:inherit; font-size:12px; cursor:pointer; }
+.rw-rules-toggle { display:block; margin:14px 0 0; padding:6px 0; border:0; background:none; color:#949088; font:inherit; font-size:12px; cursor:pointer; }
 
 /* 統計タブ: 操作部分は枠を外す。枠は中身のあるカードだけ */
-#stats-view .mode-toggle { border:0; background:#121418; border-radius:12px; padding:3px; }
+#stats-view .mode-toggle { border:0; background:#17130f; border-radius:12px; padding:3px; }
 #stats-view .mode-toggle button { border-radius:9px; min-height:34px; font-size:13px; }
-#stats-view .mode-toggle button.active { background:#24262c; color:var(--gold); box-shadow:none; }
+#stats-view .mode-toggle button.active { background:#2b2520; color:var(--gold); box-shadow:none; }
 #stats-view .period-nav { border:0; background:none; padding:0; margin:6px 0 4px; }
-#stats-view .period-nav button { border:0; background:none; color:#8d909a; }
+#stats-view .period-nav button { border:0; background:none; color:#949088; }
 #stats-view .period-label { font-size:15px; letter-spacing:.06em; }
-#stats-view .so-pick { border:0; background:none; padding:4px 2px 12px; border-bottom:1px solid #1d1f24; border-radius:0; margin-bottom:14px; }
+#stats-view .so-pick { border:0; background:none; padding:4px 2px 12px; border-bottom:1px solid #231e19; border-radius:0; margin-bottom:14px; }
 #stats-view .so-pick-ico { display:none; }
 .so-info:empty { display:none; }
-.so-rec em { color:#8d909a; }
+.so-rec em { color:#949088; }
 .so-rec em .ui-ico { width:16px; height:16px; }
 
 /* ── gym ── */
-.quest-card .card-title { color:#8d909a; }
+.quest-card .card-title { color:#949088; }
 .quest-card .quest-count.is-next { font:700 22px "Noto Sans JP",sans-serif; letter-spacing:0; text-transform:none; }
-.quest-exercise:not(.is-done) .quest-check { background:transparent; border:1.5px solid #3a3d45; border-radius:50%; width:18px; height:18px; }
+.quest-exercise:not(.is-done) .quest-check { background:transparent; border:1.5px solid #423c36; border-radius:50%; width:18px; height:18px; }

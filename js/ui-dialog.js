@@ -4,20 +4,20 @@
 (function () {
   const STYLE = `
 .uid-bg{position:fixed;inset:0;z-index:400;display:flex;align-items:flex-end;justify-content:center;
-  background:#05060899;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));
+  background:#08060499;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));
   animation:uid-fade .16s ease-out}
-.uid-box{width:100%;max-width:420px;background:var(--panel,#121418);border:1px solid #2a2c32;border-radius:20px;
-  padding:20px 18px 16px;color:var(--txt,#f4f3ee);box-shadow:0 18px 50px #0008;animation:uid-up .2s cubic-bezier(.2,.8,.2,1)}
+.uid-box{width:100%;max-width:420px;background:var(--panel,#17130f);border:1px solid #312b25;border-radius:20px;
+  padding:20px 18px 16px;color:var(--txt,#f6f3ec);box-shadow:0 18px 50px #0008;animation:uid-up .2s cubic-bezier(.2,.8,.2,1)}
 .uid-msg{margin:0 0 16px;font-size:15px;line-height:1.7;white-space:pre-line;text-wrap:pretty}
-.uid-in{width:100%;box-sizing:border-box;margin:0 0 16px;padding:12px 14px;border-radius:12px;border:1px solid #34363d;
-  background:#0c0d10;color:inherit;font:inherit;font-size:16px}
-.uid-in:focus-visible{outline:2px solid var(--accent,#dfbd7c);outline-offset:1px}
+.uid-in{width:100%;box-sizing:border-box;margin:0 0 16px;padding:12px 14px;border-radius:12px;border:1px solid #3b352f;
+  background:#100c09;color:inherit;font:inherit;font-size:16px}
+.uid-in:focus-visible{outline:2px solid var(--accent,#d4ac68);outline-offset:1px}
 .uid-row{display:flex;gap:8px;flex-wrap:wrap}
-.uid-row button{flex:1 1 0;min-width:96px;min-height:46px;border-radius:12px;border:1px solid #2f3137;background:#1a1c21;
+.uid-row button{flex:1 1 0;min-width:96px;min-height:46px;border-radius:12px;border:1px solid #36302a;background:#201b16;
   color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;
   transition:transform .14s cubic-bezier(.2,.8,.2,1)}
 .uid-row button:active{transform:scale(.97)}
-.uid-row .uid-ok{background:var(--accent,#dfbd7c);border-color:transparent;color:#19160f}
+.uid-row .uid-ok{background:var(--accent,#d4ac68);border-color:transparent;color:#1a1511}
 .uid-row .uid-ok.danger{background:#c9655f;color:#fff}
 .uid-col{flex-direction:column}
 .uid-col button{flex:none;width:100%}
