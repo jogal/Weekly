@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="週クエ">
-<meta name="theme-color" content="#08090b">
+<meta name="theme-color" content="#0c0806">
 <title>週間クエスト</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/private-sync.css">
@@ -17,9 +17,9 @@
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 :root{
-  --bg:#0c0c0e; --panel:#131316; --panel2:#1b1b1f; --line:#28282e;
-  --txt:#f0f0f2; --dim:#96969e; --faint:#55555e;
-  --green:#e01937; --gold:#c8a557; --red:#ff5555;
+  --bg:#0f0c08; --panel:#17130e; --panel2:#1f1b16; --line:#2d2822;
+  --txt:#f3f0ea; --dim:#9b968f; --faint:#5a554f;
+  --green:#e01937; --gold:#be9440; --red:#ff5555;
   --shadow:transparent;
   --cond:"Barlow Condensed","Noto Sans JP",sans-serif;
   color-scheme:dark;
@@ -68,7 +68,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 #stats-view { flex:1; overflow-y:auto; padding:14px 12px; }
 .stats-card { background:var(--panel); padding:14px; margin-bottom:12px;
   border:1px solid var(--line); }
-.progress-bar { background:#0f0f12; height:6px; margin-bottom:8px; overflow:hidden;
+.progress-bar { background:#120f0b; height:6px; margin-bottom:8px; overflow:hidden;
   border:none; }
 .progress-fill { height:100%; }
 .stats-meta { display:flex; gap:14px; font-size:11px; color:var(--dim); }
@@ -125,14 +125,14 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 .track-lvl { margin-left:auto; text-align:right; }
 .track-lvl-num { font-size:26px; font-weight:600; line-height:1; font-family:var(--cond); }
 .track-lvl-lbl { font-size:9px; color:var(--faint); letter-spacing:.3em; font-family:var(--cond); }
-.xp-track { background:#0f0f12; border:none; height:6px;
+.xp-track { background:#120f0b; border:none; height:6px;
   overflow:hidden; position:relative; padding:0; }
 .xp-fill { height:100%; transition:width .6s cubic-bezier(.3,1.2,.5,1); }
 /* Life Reset風のレベルバッジ＋ブロックXPバー */
 .hero-compact { flex-wrap:wrap; }
-.lv-box { position:relative; flex-basis:100%; margin-top:14px; border:1px solid #3a3426;
-  background:#0f0f12; padding:14px 14px 10px 0; }
-.lv-badge { position:absolute; left:-8px; top:-12px; background:var(--gold); color:#141108;
+.lv-box { position:relative; flex-basis:100%; margin-top:14px; border:1px solid #39332e;
+  background:#120f0b; padding:14px 14px 10px 0; }
+.lv-badge { position:absolute; left:-8px; top:-12px; background:var(--gold); color:#14100c;
   padding:6px 14px 6px 12px; clip-path:polygon(0 0,100% 0,100% 72%,86% 100%,0 100%);
   box-shadow:0 4px 12px rgba(0,0,0,.5); }
 .lv-badge b { display:block; font:700 34px/.9 var(--cond); }
@@ -141,16 +141,16 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 .lv-total small { display:block; font-size:10px; font-weight:500; color:var(--dim);
   letter-spacing:.1em; margin-top:2px; font-family:"Noto Sans JP",sans-serif; }
 .lv-seg { display:flex; gap:3px; margin:14px 0 6px 14px; }
-.lv-seg i { flex:1; height:12px; background:#24242a; }
+.lv-seg i { flex:1; height:12px; background:#29241e; }
 .lv-seg i.on { background:var(--gold); }
-.lv-seg i.half { background:linear-gradient(90deg,var(--gold) 50%,#24242a 50%); }
+.lv-seg i.half { background:linear-gradient(90deg,var(--gold) 50%,#29241e 50%); }
 .lv-next { text-align:center; font-size:11px; color:var(--dim); padding-left:14px; }
 .lv-next b { color:var(--txt); font-family:var(--cond); font-size:13px; }
 .lv-row { display:flex; align-items:center; gap:10px; margin-top:4px; }
-.lv-mini { background:var(--c); color:#111; font:700 18px/1 var(--cond); padding:4px 8px;
+.lv-mini { background:var(--c); color:#14100c; font:700 18px/1 var(--cond); padding:4px 8px;
   min-width:30px; text-align:center; clip-path:polygon(0 0,100% 0,100% 70%,80% 100%,0 100%); }
 .lv-mseg { flex:1; display:flex; gap:2px; }
-.lv-mseg i { flex:1; height:9px; background:#24242a; }
+.lv-mseg i { flex:1; height:9px; background:#29241e; }
 .lv-mseg i.on { background:var(--c); }
 .xp-text { font-size:10px; color:var(--dim); text-align:right; margin-top:5px;
   font-family:var(--cond); letter-spacing:.12em; }
@@ -196,7 +196,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 .field-label { font-size:10px; color:var(--dim); margin-bottom:4px; display:block;
   font-family:var(--cond); letter-spacing:.26em; text-transform:uppercase; }
 /* 16px inputs: prevents iOS Safari from auto-zooming the page on focus */
-.field-input { width:100%; border:1px solid var(--line); background:#0f0f12;
+.field-input { width:100%; border:1px solid var(--line); background:#120f0b;
   color:var(--txt); padding:10px 12px; font-size:16px; margin-bottom:10px; font-family:inherit; }
 .field-input::placeholder { color:var(--faint); }
 textarea.field-input { height:76px; resize:vertical; }
@@ -227,14 +227,14 @@ textarea.field-input { height:76px; resize:vertical; }
 .mcal-num { font-size:9px; color:var(--dim); line-height:1.1; }
 .mcal-cell.today .mcal-num { color:var(--green); font-weight:700; }
 .mcal-slots { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; margin-top:2px; }
-.mcal-slot { aspect-ratio:1; background:#0f0f12; border:1px solid #1e1e24; }
+.mcal-slot { aspect-ratio:1; background:#120f0b; border:1px solid #231e19; }
 .mcal-legend { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; font-size:10px; color:var(--dim); }
 .mcal-legend span { display:inline-flex; align-items:center; gap:3px; }
 .mcal-legend i { width:9px; height:9px; display:inline-block; }
 
 /* 統計の上の部分: 習慣の選択・丸カレンダー・記録・1週間・1年のドット・達成率 */
 .so-pick { position:relative; display:flex; align-items:center; gap:10px; padding:12px 16px; margin-bottom:16px;
-  border:1px solid #292b33; border-radius:16px; background:var(--surface); font-size:14px; }
+  border:1px solid #302a25; border-radius:16px; background:var(--surface); font-size:14px; }
 .so-pick-ico { width:24px; height:24px; border-radius:7px; display:grid; place-items:center; font-size:13px;
   background:color-mix(in srgb, var(--c) 30%, transparent); color:var(--c); font-weight:700; }
 .so-pick-v { margin-left:auto; color:var(--dim); font-size:13px; }
@@ -250,14 +250,14 @@ textarea.field-input { height:76px; resize:vertical; }
   font-size:12px; font-weight:700; color:var(--dim); }
 .so-dot svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .so-dot span { position:relative; }
-.so-d.done .so-dot { background:var(--c); color:#17150f; }
+.so-d.done .so-dot { background:var(--c); color:#181410; }
 .so-d.miss .so-dot { background:#ffffff0d; }
 .so-d.seg.miss .so-dot { background:none; color:var(--txt); }
 .so-d.seg.done .so-dot { background:radial-gradient(circle, var(--c) 0 11.5px, transparent 12px); }
 .so-d.rest .so-dot { border:2px solid var(--c); opacity:.6; }
 .so-d.off .so-dot, .so-d.future .so-dot { color:var(--faint); font-weight:400; }
 .so-d.other { opacity:.4; }
-.so-d.today .so-dot { box-shadow:0 0 0 2px #121418, 0 0 0 3.5px #fff; }
+.so-d.today .so-dot { box-shadow:0 0 0 2px #17130f, 0 0 0 3.5px #fff; }
 .so-d.sel .so-dot { outline:2px solid var(--gold); outline-offset:3px; }
 .so-legend { font-size:10px; color:var(--dim); text-align:center; margin:12px 0 0; }
 .so-info { font-size:11px; color:var(--dim); margin:10px 0 0; min-height:14px; line-height:1.6; }
@@ -306,7 +306,7 @@ textarea.field-input { height:76px; resize:vertical; }
 .hm-months { display:grid; grid-auto-flow:column; grid-auto-columns:13px; font-size:9px; color:var(--dim);
   height:12px; margin-bottom:2px; white-space:nowrap; }
 .hm-year { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,11px); grid-auto-columns:11px; gap:2px; }
-.hm-ycell { width:11px; height:11px; background:#0f0f12; border:1px solid #1e1e24; box-sizing:border-box; cursor:pointer; }
+.hm-ycell { width:11px; height:11px; background:#120f0b; border:1px solid #231e19; box-sizing:border-box; cursor:pointer; }
 .hm-ycell.today { border-color:#fff; }
 .hm-ycell.sel { outline:2px solid var(--gold); outline-offset:-1px; }
 .hm-ycell.empty { visibility:hidden; }
@@ -336,7 +336,7 @@ textarea.field-input { height:76px; resize:vertical; }
 .hero-compact { display:flex; align-items:center; gap:14px; text-align:left; padding:14px; }
 .hero-compact .hero-sprite { margin:0; }
 .hero-compact .hero-sprite-box { flex-shrink:0;
-  border:1px solid var(--line); padding:6px; background:#0f0f12; }
+  border:1px solid var(--line); padding:6px; background:#120f0b; }
 .hero-compact::after { display:none; }
 .hero-info { flex:1; min-width:0; }
 .hero-info .hero-level { font-size:30px; margin:0; line-height:1; }
@@ -344,7 +344,7 @@ textarea.field-input { height:76px; resize:vertical; }
 .hero-info .hero-sub { font-size:10px; margin-top:6px; }
 .char-stat-row { display:flex; align-items:center; gap:6px; padding:2px 0; }
 .char-stat-lbl { font-size:11px; min-width:74px; }
-.char-stat-bar { flex:1; background:#0f0f12; border:none; height:5px; padding:0; }
+.char-stat-bar { flex:1; background:#120f0b; border:none; height:5px; padding:0; }
 .char-stat-fill { height:100%; }
 .char-stat-val { font-size:13px; font-weight:600; min-width:20px; text-align:right;
   font-family:var(--cond); }
@@ -362,9 +362,9 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-top h1 { margin:0; font-size:24px; letter-spacing:-.03em; line-height:1.2; }
 .hb-wallet { display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .hb-pill { display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 11px; border-radius:999px;
-  border:1px solid #3a3528; background:#17181c; color:var(--txt); font:600 14px var(--cond); letter-spacing:.04em; cursor:pointer; }
-.hb-pill.shield { border-color:#2a2c32; color:var(--dim); cursor:default; }
-.hb-add { width:40px; height:40px; border-radius:50%; border:1px solid #4a4335; background:#1d1b16; color:var(--gold);
+  border:1px solid #3a342e; background:#1c1713; color:var(--txt); font:600 14px var(--cond); letter-spacing:.04em; cursor:pointer; }
+.hb-pill.shield { border-color:#312b25; color:var(--dim); cursor:default; }
+.hb-add { width:40px; height:40px; border-radius:50%; border:1px solid #49433d; background:#1f1a15; color:var(--gold);
   font-size:22px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
 .hb-weeknav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; min-height:36px; }
 .hb-weeknav button { min-height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--line); background:none;
@@ -379,7 +379,7 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-days::-webkit-scrollbar { display:none; }
 .hb-day { flex:0 0 calc((100% - 24px) / 7); scroll-snap-align:start; border:0; background:none; color:var(--dim); padding:6px 0 8px; border-radius:16px; cursor:pointer;
   display:flex; flex-direction:column; align-items:center; gap:4px; min-height:64px; }
-.hb-day.sel { background:linear-gradient(#dfbd7c26,#dfbd7c10); color:var(--txt); }
+.hb-day.sel { background:linear-gradient(#d4ac6826,#d4ac6810); color:var(--txt); }
 .hb-dow { font-size:11px; }
 .hb-dnum { position:relative; width:36px; height:36px; display:grid; place-items:center; font:600 15px var(--cond); }
 .hb-dnum svg { position:absolute; inset:0; transform:rotate(-90deg); }
@@ -387,27 +387,27 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-sum { font-size:11px; color:var(--dim); margin:2px 2px 14px; letter-spacing:.04em; display:flex; gap:10px; flex-wrap:wrap; }
 .hb-sum b { color:var(--txt); font-weight:600; }
 .hb-group { margin:18px 2px 8px; font:500 10px var(--cond); letter-spacing:.18em; color:var(--faint); }
-.hb-card { --c:#dfbd7c; --p:0; position:relative; display:flex; align-items:center; gap:12px; min-height:78px;
+.hb-card { --c:#d4ac68; --p:0; position:relative; display:flex; align-items:center; gap:12px; min-height:78px;
   padding:12px 12px 12px 14px; margin-bottom:10px; border-radius:20px; overflow:hidden; cursor:pointer;
-  border:1px solid #2a2c32; background:#15171b;
-  border-color:color-mix(in srgb,var(--c) 34%,#2a2c32); background:color-mix(in srgb,var(--c) 9%,#121418); }
+  border:1px solid #312b25; background:#1a1612;
+  border-color:color-mix(in srgb,var(--c) 34%,#312b25); background:color-mix(in srgb,var(--c) 9%,#17130f); }
 .hb-fill { position:absolute; inset:0 auto 0 0; width:calc(var(--p) * 100%); pointer-events:none;
   background:color-mix(in srgb,var(--c) 24%,transparent); transition:width .35s ease; }
 .hb-card.done .hb-fill { background:color-mix(in srgb,var(--c) 30%,transparent); }
 .hb-card > :not(.hb-fill) { position:relative; }
 .hb-card.off { opacity:.55; }
-.hb-card.rest { border-style:dashed; border-color:#8a7449; }
+.hb-card.rest { border-style:dashed; border-color:#7f6538; }
 .hb-icon { width:40px; height:40px; flex-shrink:0; display:grid; place-items:center; font-size:24px; border-radius:12px; background:#0000002e; }
 .hb-main { flex:1; min-width:0; }
 .hb-name { font-size:15px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
 .hb-sub { font-size:11px; color:var(--dim); margin-top:3px; letter-spacing:.02em; }
 .hb-card.done .hb-sub { color:color-mix(in srgb,var(--c) 70%,#fff); }
-.hb-streak { color:#f0c27a; font-weight:600; margin-right:6px; }
+.hb-streak { color:#e5b065; font-weight:600; margin-right:6px; }
 .hb-ring { width:52px; height:52px; flex-shrink:0; border:0; border-radius:50%; background:#00000040; color:var(--txt);
   cursor:pointer; display:grid; place-items:center; touch-action:manipulation; -webkit-touch-callout:none; }
 .hb-ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
 .hb-glyph { font-size:21px; font-weight:700; line-height:1; }
-.hb-card.done .hb-ring { background:color-mix(in srgb,var(--c) 85%,#000); color:#16140f; }
+.hb-card.done .hb-ring { background:color-mix(in srgb,var(--c) 85%,#000); color:#17130f; }
 .hb-empty { text-align:center; color:var(--dim); font-size:12px; padding:28px 12px; line-height:1.9; }
 .hb-link { background:none; border:0; color:var(--dim); font-size:11px; text-decoration:underline; cursor:pointer;
   display:block; margin:16px auto 0; padding:8px; }
@@ -415,13 +415,13 @@ textarea.field-input { height:76px; resize:vertical; }
 /* 日課・大きなタスク */
 .td-head { display:flex; align-items:center; justify-content:space-between; margin:18px 2px 8px; }
 .td-head .hb-group { margin:0; }
-.td-plus { width:32px; height:32px; border-radius:50%; border:1px solid #3a3528; background:none; color:var(--gold); font-size:18px; line-height:1; cursor:pointer; }
+.td-plus { width:32px; height:32px; border-radius:50%; border:1px solid #3a342e; background:none; color:var(--gold); font-size:18px; line-height:1; cursor:pointer; }
 .td-empty { font-size:11px; color:var(--faint); margin:0 2px 8px; line-height:1.7; }
-.td-routines { border:1px solid #2a2c32; background:#121418; border-radius:18px; padding:4px 10px 8px; margin-bottom:10px; }
+.td-routines { border:1px solid #312b25; background:#17130f; border-radius:18px; padding:4px 10px 8px; margin-bottom:10px; }
 .td-slot { font:500 10px var(--cond); letter-spacing:.14em; color:var(--faint); margin:8px 2px 2px; }
 .td-routine { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:4px 2px; border:0; background:none;
   color:var(--txt); font-size:14px; text-align:left; cursor:pointer; touch-action:manipulation; -webkit-touch-callout:none; user-select:none; }
-.td-check { width:26px; height:26px; flex-shrink:0; border-radius:8px; border:1.5px solid #4a4d55; background:none; color:#16140f;
+.td-check { width:26px; height:26px; flex-shrink:0; border-radius:8px; border:1.5px solid #524c46; background:none; color:#17130f;
   display:grid; place-items:center; font-size:15px; font-weight:800; padding:0; cursor:pointer; }
 .td-routine.done .td-check, .td-step.done .td-check { background:#a9c98f; border-color:#a9c98f; }
 .td-routine.done .td-rname { color:var(--dim); text-decoration:line-through; text-decoration-color:#ffffff40; }
@@ -432,14 +432,14 @@ textarea.field-input { height:76px; resize:vertical; }
 .td-rcal { border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; margin:0 0 10px; background:#ffffff04; }
 .td-rcal-head { display:flex; align-items:center; gap:8px; font-size:14px; }
 .td-rcal-head b { flex:1; min-width:0; overflow-wrap:anywhere; }
-.td-rcal-streak { font-size:12px; color:#f0c27a; font-weight:600; white-space:nowrap; }
+.td-rcal-streak { font-size:12px; color:#e5b065; font-weight:600; white-space:nowrap; }
 .td-rcal-sub { font-size:10px; color:var(--dim); margin:2px 0 8px 30px; }
 .td-rcal-grid { display:grid; grid-template-columns:34px repeat(7,1fr); gap:4px; align-items:center; }
 .td-rcal-dow { font-size:9px; color:var(--faint); text-align:center; }
 .td-rcal-wk { font-size:9px; color:var(--faint); }
 .td-rcal-day { position:relative; height:24px; display:grid; place-items:center; }
 .td-rcal-day i { position:relative; z-index:1; width:22px; height:22px; border-radius:50%; background:#ffffff10;
-  display:grid; place-items:center; font:900 12px/1 sans-serif; font-style:normal; color:#17150f; box-sizing:border-box; }
+  display:grid; place-items:center; font:900 12px/1 sans-serif; font-style:normal; color:#181410; box-sizing:border-box; }
 .td-rcal-day i svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .so-wk .td-rcal-day i { width:24px; height:24px; }
 .td-rcal-day.done i { background:var(--c, #a9c98f); }
@@ -465,20 +465,20 @@ textarea.field-input { height:76px; resize:vertical; }
 .td-ticon span { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#0000002e; }
 .td-tbox .td-task { min-height:68px; margin-bottom:0; }
 .td-tbox.open .td-task { border-bottom-left-radius:0; border-bottom-right-radius:0; }
-.td-tbody { border:1px solid color-mix(in srgb,var(--c) 34%,#2a2c32); border-top:0; border-radius:0 0 20px 20px;
-  background:#121418; padding:4px 14px 12px; }
+.td-tbody { border:1px solid color-mix(in srgb,var(--c) 34%,#312b25); border-top:0; border-radius:0 0 20px 20px;
+  background:#17130f; padding:4px 14px 12px; }
 .td-tbody .td-step { min-height:52px; }
-.td-scheck { width:40px; height:40px; flex-shrink:0; border-radius:50%; border:3px solid color-mix(in srgb,var(--c) 45%,#2a2c32);
-  background:#00000040; color:#16140f; font-size:18px; font-weight:800; display:grid; place-items:center; cursor:pointer; padding:0; touch-action:manipulation; }
+.td-scheck { width:40px; height:40px; flex-shrink:0; border-radius:50%; border:3px solid color-mix(in srgb,var(--c) 45%,#312b25);
+  background:#00000040; color:#17130f; font-size:18px; font-weight:800; display:grid; place-items:center; cursor:pointer; padding:0; touch-action:manipulation; }
 .td-step.done .td-scheck { background:var(--c); border-color:var(--c); }
 .td-tbody .td-addstep { margin:10px 0 0; }
 .td-nostep { margin:8px 0 0; }
 .td-tfoot { display:flex; gap:8px; margin-top:12px; }
 .td-tbtn { flex:1; min-height:40px; border-radius:10px; border:1px solid var(--line); background:#ffffff05; color:var(--txt); font-size:13px; cursor:pointer; }
-.td-tbtn.primary { border-color:var(--gold); background:#dfbd7c1f; color:var(--gold); font-weight:700; }
+.td-tbtn.primary { border-color:var(--gold); background:#d4ac681f; color:var(--gold); font-weight:700; }
 .td-go { color:var(--dim); font-size:20px; padding:0 4px; }
 .td-due { font-weight:600; color:var(--dim); }
-.td-due.soon { color:#f0c27a; }
+.td-due.soon { color:#e5b065; }
 .td-due.over { color:#ef8a7a; }
 .td-donelink { margin-top:4px; }
 .td-choice { display:flex; align-items:center; gap:12px; width:100%; padding:12px; margin-bottom:8px; border-radius:16px;
@@ -505,7 +505,7 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-ctrl { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px 0; }
 .hb-ctrl button, .hb-seg button, .hb-chip { min-height:40px; min-width:44px; padding:0 12px; border-radius:10px;
   border:1px solid var(--line); background:#ffffff05; color:var(--txt); font-size:13px; cursor:pointer; }
-.hb-ctrl button.on, .hb-seg button.on, .hb-chip.on { border-color:var(--gold); background:#dfbd7c1f; color:var(--gold); font-weight:700; }
+.hb-ctrl button.on, .hb-seg button.on, .hb-chip.on { border-color:var(--gold); background:#d4ac681f; color:var(--gold); font-weight:700; }
 .hb-ctrl button:disabled, .hb-chip:disabled { opacity:.35; cursor:default; }
 .hb-seg { display:flex; gap:6px; margin-bottom:12px; }
 .hb-seg button { flex:1; padding:0 4px; }
@@ -523,14 +523,14 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-dots { display:grid; grid-template-columns:repeat(14,1fr); gap:4px; margin:6px 0 2px; }
 .hb-dot { aspect-ratio:1; border-radius:50%; background:#ffffff14; }
 .hb-dot.off { background:#ffffff07; }
-.hb-dot.rest { background:none; border:1.5px solid #c8a557; }
+.hb-dot.rest { background:none; border:1.5px solid #be9440; }
 .hb-dots-lbl { display:flex; justify-content:space-between; font-size:9px; color:var(--faint); margin-bottom:8px; }
 .hb-note { font-size:11px; color:var(--dim); line-height:1.8; margin:8px 0 0; }
 .hb-archived-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
 .hb-archived-row span { flex:1; }
 /* rewards (育成) */
 .rw-top { display:flex; align-items:center; gap:10px; }
-.rw-gold { font:700 30px var(--cond); letter-spacing:.03em; color:#f0d7a3; }
+.rw-gold { font:700 30px var(--cond); letter-spacing:.03em; color:#e4c690; }
 .rw-gold small { font-size:13px; color:var(--dim); margin-left:4px; }
 .rw-shield { margin-left:auto; font-size:12px; color:var(--dim); text-align:right; line-height:1.5; }
 .rw-today { font-size:11px; color:var(--dim); margin:4px 0 12px; }
@@ -545,17 +545,17 @@ textarea.field-input { height:76px; resize:vertical; }
 .shop-main { flex:1; min-width:0; }
 .shop-name { font-size:14px; font-weight:700; }
 .shop-desc { font-size:10px; color:var(--dim); line-height:1.6; margin-top:2px; }
-.shop-btn { min-width:82px; min-height:38px; border-radius:10px; border:1px solid #6b5a3a; background:#dfbd7c14; color:#f0d7a3;
+.shop-btn { min-width:82px; min-height:38px; border-radius:10px; border:1px solid #6b5a3a; background:#d4ac6814; color:#e4c690;
   font:600 13px var(--cond); letter-spacing:.04em; cursor:pointer; padding:0 8px; }
 .shop-btn.ghost { border-color:var(--line); background:none; color:var(--dim); font-family:inherit; font-size:12px; }
 .shop-btn:disabled { opacity:.4; cursor:default; }
 .hb-celebrate { position:fixed; inset:0; z-index:400; display:flex; align-items:center; justify-content:center;
-  background:#050608cc; padding:24px; }
-.hb-celebrate-box { text-align:center; border:1px solid #65583e; border-radius:22px; background:var(--surface,#17191e); padding:28px 26px; max-width:320px; }
+  background:#080604cc; padding:24px; }
+.hb-celebrate-box { text-align:center; border:1px solid #65583e; border-radius:22px; background:var(--surface,#1d1814); padding:28px 26px; max-width:320px; }
 .hb-celebrate-ico { font-size:56px; line-height:1.1; }
 .hb-celebrate-title { font-size:18px; font-weight:700; margin:10px 0 4px; }
 .hb-celebrate-sub { font-size:12px; color:var(--dim); line-height:1.8; }
-.hb-celebrate-gold { font:700 22px var(--cond); color:#f0d7a3; margin-top:10px; letter-spacing:.04em; }
+.hb-celebrate-gold { font:700 22px var(--cond); color:#e4c690; margin-top:10px; letter-spacing:.04em; }
 /* quests */
 .qb-row { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
 /* サムネイル: 外周リング=今の段の進み具合、下の◆=何段目か。色は段ごとに 銅→銀→金→紫 */
@@ -563,8 +563,8 @@ textarea.field-input { height:76px; resize:vertical; }
 .qb-ring { position:relative; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; }
 .qb-ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
 .qb-ring b { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-weight:400; overflow:hidden; white-space:nowrap;
-  background:radial-gradient(circle at 35% 30%,#24262d,#101115); box-shadow:inset 0 0 0 1px #ffffff10; }
-.qb-row.ready .qb-ring { box-shadow:0 0 10px #f0d7a388; }
+  background:radial-gradient(circle at 35% 30%,#2b2520,#14100c); box-shadow:inset 0 0 0 1px #ffffff10; }
+.qb-row.ready .qb-ring { box-shadow:0 0 10px #e4c69088; }
 .qb-row.fresh .qb-ring b { filter:grayscale(1) opacity(.55); }
 .qb-pips { display:flex; gap:3px; }
 .qb-pips i { width:6px; height:6px; transform:rotate(45deg); background:#ffffff1a; }
@@ -575,22 +575,22 @@ textarea.field-input { height:76px; resize:vertical; }
 .qb-desc { font-size:11px; color:var(--dim); margin:2px 0 6px; }
 .qb-bar { position:relative; height:18px; border-radius:6px; background:#1b1830; border:1px solid #2e2850; overflow:hidden; }
 .qb-fill { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#6c55c8,#a48cf2); }
-.qb-row.ready .qb-fill { background:linear-gradient(90deg,#b8924f,#f0d7a3); }
+.qb-row.ready .qb-fill { background:linear-gradient(90deg,#ad813a,#e4c690); }
 .qb-bar span { position:relative; display:block; text-align:right; padding-right:6px; font:600 11px/18px var(--cond);
   letter-spacing:.04em; color:#fff; text-shadow:0 1px 2px #000c; }
-.qb-reward { font-size:10px; color:#d9c08a; margin-top:4px; }
+.qb-reward { font-size:10px; color:#cdaf77; margin-top:4px; }
 .qb-btn { width:76px; min-height:56px; flex-shrink:0; border-radius:12px; border:1px solid #5c2a2d; background:#38191c;
   color:#e7a3a3; font-size:12px; font-weight:700; letter-spacing:.04em; cursor:pointer; font-family:inherit; }
 .qb-btn:disabled { cursor:default; }
-.qb-btn.ready { border-color:#c9a45f; background:linear-gradient(160deg,#f0d7a3,#c9a45f); color:#1d1a14; animation:qb-pulse 1.6s ease-in-out infinite; }
-@keyframes qb-pulse { 0%,100% { box-shadow:0 0 0 0 #dfbd7c66; } 50% { box-shadow:0 0 0 6px #dfbd7c00; } }
+.qb-btn.ready { border-color:#be934a; background:linear-gradient(160deg,#e4c690,#be934a); color:#1e1915; animation:qb-pulse 1.6s ease-in-out infinite; }
+@keyframes qb-pulse { 0%,100% { box-shadow:0 0 0 0 #d4ac6866; } 50% { box-shadow:0 0 0 6px #d4ac6800; } }
 .qb-log { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .qb-log-t { flex:1; min-width:0; }
-.qb-log-g { font:600 12px var(--cond); color:#f0d7a3; }
+.qb-log-g { font:600 12px var(--cond); color:#e4c690; }
 .qb-log-d { font:500 12px var(--cond); color:var(--dim); min-width:38px; text-align:right; }
 .tab-btn { position:relative; }
 .tab-btn.has-badge::after { content:""; position:absolute; top:7px; left:calc(50% + 7px); width:8px; height:8px; border-radius:50%;
-  background:var(--gold); box-shadow:0 0 0 2px #15171b; }
+  background:var(--gold); box-shadow:0 0 0 2px #1a1612; }
 .hb-celebrate-kicker { font:600 11px var(--cond); letter-spacing:.3em; color:var(--gold); margin-bottom:6px; }
 .hb-top { flex-wrap:wrap; }
 .hb-wallet { flex-wrap:wrap; justify-content:flex-end; }
@@ -605,7 +605,7 @@ textarea.field-input { height:76px; resize:vertical; }
 @media(max-width:360px) { .hb-seg button { font-size:12px; padding:0 2px; } }
 .wish-add { width:100%; margin-top:12px; }
 .tk-row.used { opacity:.6; }
-.tk-use { border-color:#c9a45f; background:linear-gradient(160deg,#f0d7a3,#c9a45f); color:#1d1a14; font-family:inherit; font-size:14px; }
+.tk-use { border-color:#be934a; background:linear-gradient(160deg,#e4c690,#be934a); color:#1e1915; font-family:inherit; font-size:14px; }
 .tk-used { font-size:11px; color:var(--dim); flex-shrink:0; }
 /* stats: per-habit rates */
 .hs-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -711,7 +711,7 @@ textarea.field-input { height:76px; resize:vertical; }
     <div class="levelup-title">レベルアップ！</div>
     <div class="levelup-cat" id="lvl-cat"></div>
     <div class="levelup-lvl" id="lvl-num"></div>
-    <div id="lvl-rank" style="font-size:13px;color:#c8a557;font-weight:700;letter-spacing:.2em"></div>
+    <div id="lvl-rank" style="font-size:13px;color:#be9440;font-weight:700;letter-spacing:.2em"></div>
     <div class="levelup-tap">タップして閉じる</div>
   </div>
 </div>
@@ -731,21 +731,21 @@ const WORKOUT_PARTS = [
   {id:"leg",      label:"脚",   color:"#C62828"},
 ];
 const BASE_CATS = [
-  {id:"instrument",label:"楽器練習",icon:"🎵",color:"#7986CB",light:"#E8EAF6"},
-  {id:"cooking",   label:"自炊",    icon:"🍳",color:"#66BB6A",light:"#E8F5E9"},
-  {id:"medicine",  label:"専門医勉強",icon:"🧠",color:"#FFA726",light:"#FFF3E0"},
-  {id:"english",   label:"英語学習",icon:"🌐",color:"#26C6DA",light:"#E0F7FA"},
+  {id:"instrument",label:"楽器練習",icon:"🎵",color:"#c391be",light:"#eeeae4"},
+  {id:"cooking",   label:"自炊",    icon:"🍳",color:"#9dad70",light:"#f4f0ea"},
+  {id:"medicine",  label:"専門医勉強",icon:"🧠",color:"#d9955f",light:"#FFF3E0"},
+  {id:"english",   label:"英語学習",icon:"🌐",color:"#5eb6b0",light:"#f5f1eb"},
 ];
 const WORKOUT_CATS = WORKOUT_PARTS.map(p=>({
   id:`workout_${p.id}`,label:`筋トレ（${p.label}）`,icon:"💪",
-  color:p.color,light:"#FFEBEE",part:p,
+  color:p.color,light:"#f3f0ea",part:p,
 }));
 const ALL_CATS = [...WORKOUT_CATS,...BASE_CATS];
 const CAT_MAP  = {};
 ALL_CATS.forEach(c=>CAT_MAP[c.id]=c);
 // Legacy fallback for removed parts (体幹/全身) so old saved entries still render
-CAT_MAP["workout_core"]={id:"workout_core",label:"筋トレ（体幹）",icon:"💪",color:"#B71C1C",light:"#FFEBEE",part:{id:"core",label:"体幹",color:"#B71C1C"}};
-CAT_MAP["workout_full"]={id:"workout_full",label:"筋トレ（全身）",icon:"💪",color:"#FF5252",light:"#FFEBEE",part:{id:"full",label:"全身",color:"#FF5252"}};
+CAT_MAP["workout_core"]={id:"workout_core",label:"筋トレ（体幹）",icon:"💪",color:"#B71C1C",light:"#f3f0ea",part:{id:"core",label:"体幹",color:"#B71C1C"}};
+CAT_MAP["workout_full"]={id:"workout_full",label:"筋トレ（全身）",icon:"💪",color:"#FF5252",light:"#f3f0ea",part:{id:"full",label:"全身",color:"#FF5252"}};
 const catById  = id=>CAT_MAP[id];
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -889,7 +889,7 @@ function getTracks(xp){
   const wRaw=workoutTotalXP(xp);
   const wD=applyDecay(wRaw, last["workout"]);
   const wp=levelProgress(wD.xp);
-  tracks.push({ id:"workout", label:"筋トレ", icon:"💪", color:"#E57373",
+  tracks.push({ id:"workout", label:"筋トレ", icon:"💪", color:"#d68a7c",
     xp:wD.xp, rawXP:wRaw, lvl:wp.lvl, into:wp.into, span:wp.span, pct:wp.pct,
     decayDays:wD.decayDays, lost:wD.lost, idle:wD.idle, lastDate:last["workout"]||null });
   BASE_CATS.forEach(c=>{
@@ -1138,7 +1138,7 @@ function renderStatus(){
 
   // Info note
   wrap.appendChild(el("p","",
-    `<span style="font-size:11px;color:#bbb;display:block;text-align:center;margin-top:8px;line-height:1.6">
+    `<span style="font-size:11px;color:#bfbab3;display:block;text-align:center;margin-top:8px;line-height:1.6">
       予定を「完了」にするとXP獲得（基本10 + 時間ボーナス + 評価ボーナス）<br>
       筋トレは全部位の合算でレベルアップします<br>
       ${DECAY_GRACE_DAYS}日以上あくと1日 −${DECAY_PER_DAY} XP ずつゆるやかに減衰します
@@ -1171,11 +1171,11 @@ function aggregateStats(filterFn){
 
 // Fixed 5-track order for the achievement calendar (matches the STATUS panel)
 const CAL_TRACKS=[
-  {id:"workout",   color:"#E57373", label:"筋トレ", icon:"💪"},
-  {id:"medicine",  color:"#FFA726", label:"専門医", icon:"🧠"},
-  {id:"instrument",color:"#7986CB", label:"楽器",   icon:"🎵"},
-  {id:"english",   color:"#26C6DA", label:"英語",   icon:"🌐"},
-  {id:"cooking",   color:"#66BB6A", label:"自炊",   icon:"🍳"},
+  {id:"workout",   color:"#d68a7c", label:"筋トレ", icon:"💪"},
+  {id:"medicine",  color:"#d9955f", label:"専門医", icon:"🧠"},
+  {id:"instrument",color:"#c391be", label:"楽器",   icon:"🎵"},
+  {id:"english",   color:"#5eb6b0", label:"英語",   icon:"🌐"},
+  {id:"cooking",   color:"#9dad70", label:"自炊",   icon:"🍳"},
 ];
 function trackOf(catId){return catId.startsWith("workout_")?"workout":catId;}
 // Which of the 5 tracks were completed each day: {dayOfMonth: Set(trackId)}
@@ -1370,7 +1370,7 @@ function renderStats(){
     chart.appendChild(col);
   });
   chartCard.appendChild(chart);
-  chartCard.appendChild(el("p","",`<span style="font-size:10px;color:#bbb">左7本＝筋トレ部位　右4本＝その他</span>`));
+  chartCard.appendChild(el("p","",`<span style="font-size:10px;color:#bfbab3">左7本＝筋トレ部位　右4本＝その他</span>`));
   wrap.appendChild(chartCard);
 
   // ── Number list ──
@@ -1383,7 +1383,7 @@ function renderStats(){
   let wHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
     <span style="font-size:18px">💪</span>
     <span style="font-weight:700;font-size:14px">筋トレ</span>
-    <span style="margin-left:auto;font-weight:700;font-size:15px;color:#E57373">${wDone}回</span>
+    <span style="margin-left:auto;font-weight:700;font-size:15px;color:#d68a7c">${wDone}回</span>
   </div>`;
   WORKOUT_PARTS.forEach(p=>{
     const s=st[`workout_${p.id}`];
@@ -1439,7 +1439,7 @@ function checkLevelUp(before, gainedXP){
 
 // ── Level-up celebration ──────────────────────────────────────────────────────
 function showLevelUp(track){
-  const c = track.id==="workout" ? {icon:"💪",color:"#E57373"} : catById(track.id);
+  const c = track.id==="workout" ? {icon:"💪",color:"#d68a7c"} : catById(track.id);
   document.getElementById("lvl-cat").textContent=(c?.icon||"")+" "+track.label;
   document.getElementById("lvl-num").textContent="Lv. "+track.lvl;
   document.getElementById("lvl-rank").textContent=rankTitle(track.lvl);
@@ -1453,7 +1453,7 @@ document.getElementById("levelup-overlay").addEventListener("click",function(){
   this.querySelectorAll(".confetti").forEach(c=>c.remove());
 });
 function spawnConfetti(container){
-  const colors=["#e01937","#f0f0f2","#96969e","#c8a557","#e01937","#f0f0f2"];
+  const colors=["#e01937","#f3f0ea","#9b968f","#be9440","#e01937","#f3f0ea"];
   for(let i=0;i<40;i++){
     const cf=document.createElement("div");
     cf.className="confetti";
@@ -2572,16 +2572,16 @@ function taskBox(t, s, day) {
   const p = T.taskProgress(t), isOpen = openTaskIds.has(t.id), mark = markDay(s, day);
   const wrap = el("div", "td-tbox" + (isOpen ? " open" : ""));
   wrap.dataset.tid = t.id;
-  wrap.style.setProperty("--c", "#8fb3d9");
+  wrap.style.setProperty("--c", "#80a7d9");
   const c = el("div", "hb-card td-task" + (t.doneOn ? " done" : ""));
-  c.style.setProperty("--c", "#8fb3d9");
+  c.style.setProperty("--c", "#80a7d9");
   c.style.setProperty("--p", t.doneOn ? "1" : p.total ? (p.done / p.total).toFixed(3) : "0");
   c.tabIndex = 0;
   c.setAttribute("role", "button");
   c.setAttribute("aria-expanded", String(isOpen));
   c.setAttribute("aria-label", `${t.name}のステップを${isOpen ? "閉じる" : "開く"}`);
   c.innerHTML = `<div class="hb-fill"></div>
-    <div class="td-ticon" role="img" aria-label="ステップ ${p.done}/${p.total}">${ringSvg(52, 4, t.doneOn ? 1 : p.total ? p.done / p.total : 0, "#8fb3d9")}<span aria-hidden="true">${esc(t.icon)}</span></div>
+    <div class="td-ticon" role="img" aria-label="ステップ ${p.done}/${p.total}">${ringSvg(52, 4, t.doneOn ? 1 : p.total ? p.done / p.total : 0, "#80a7d9")}<span aria-hidden="true">${esc(t.icon)}</span></div>
     <div class="hb-main"><div class="hb-name">${esc(t.name)}</div><div class="hb-sub">${taskSub(t, s.today)}</div></div>
     <span class="td-go" aria-hidden="true">${isOpen ? "⌃" : "⌄"}</span>`;
   const toggle = () => { if (isOpen) openTaskIds.delete(t.id); else openTaskIds.add(t.id); renderToday(); };
@@ -2825,13 +2825,13 @@ function updateQuestBadge(board) {
 // 自分で付けたアイコンは8文字まで入るので、丸の中には先頭の1文字(絵文字1つ)だけ出す
 const firstGlyph = s => (typeof Intl !== "undefined" && Intl.Segmenter
   ? new Intl.Segmenter().segment(String(s)).containing(0)?.segment : Array.from(String(s))[0]) || "";
-const QUEST_TIER_COLORS = [["#d39a63", "#7a4a26"], ["#e4ebf3", "#7d8896"], ["#ffe39a", "#b8862f"], ["#c9b6ff", "#6a4fd0"]];
+const QUEST_TIER_COLORS = [["#c88951", "#7a4a26"], ["#edeae4", "#8b867f"], ["#f4d285", "#ae7509"], ["#c9b6ff", "#6a4fd0"]];
 function questThumb(q) {
   const t = Math.min(q.tierIdx, q.line.tiers.length - 1);
   const [t1, t2] = QUEST_TIER_COLORS[Math.min(t, QUEST_TIER_COLORS.length - 1)];
   const pips = q.line.tiers.map((_, i) => `<i class="${i < q.tierIdx ? "on" : i === q.tierIdx ? "now" : ""}"></i>`).join("");
   return `<div class="qb-ico" aria-hidden="true" style="--t1:${t1};--t2:${t2}">
-    <span class="qb-ring">${ringSvg(46, 4, q.ratio, q.claimable ? "#f0d7a3" : t1)}<b>${esc(firstGlyph(q.line.icon))}</b></span><span class="qb-pips">${pips}</span></div>`;
+    <span class="qb-ring">${ringSvg(46, 4, q.ratio, q.claimable ? "#e4c690" : t1)}<b>${esc(firstGlyph(q.line.icon))}</b></span><span class="qb-pips">${pips}</span></div>`;
 }
 function questRow(q, onClaim) {
   const row = el("div", "qb-row" + (q.claimable ? " ready" : "") + (!q.done && !q.value ? " fresh" : ""));
@@ -3093,7 +3093,7 @@ function renderHabitStats(wrap) {
 // ── 統計タブ: 上の部分(習慣の選択・カレンダー・記録・今週・1年・達成率) ─────────
 // 「すべての習慣」は、その日にやるはずの習慣を全部できた日を達成として数え、連続や線もその日でつなぐ
 let statsHabit = "all";
-const GOLD_C = "#dfbd7c";
+const GOLD_C = "#d4ac68";
 const shortDay = k => `${+k.slice(5, 7)}/${+k.slice(8)}(${H.WEEKDAY_LABELS[H.weekdayIdx(k)]})`;
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
 // 1つの習慣の、まだ届いていない日の進み具合(回数・時間の目標のとき)

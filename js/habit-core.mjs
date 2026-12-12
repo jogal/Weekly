@@ -30,16 +30,21 @@ export function daysBetween(a, b) { return Math.round((toUTC(b) - toUTC(a)) / DA
 
 // ── 習慣の定義 ───────────────────────────────────────────────────────────────
 export const LINKS = {
-  workout:    { label: "筋トレ",     icon: "💪", color: "#E57373" },
-  medicine:   { label: "専門医勉強", icon: "🧠", color: "#FFA726" },
-  instrument: { label: "楽器練習",   icon: "🎵", color: "#7986CB" },
-  english:    { label: "英語学習",   icon: "🌐", color: "#26C6DA" },
-  cooking:    { label: "自炊",       icon: "🍳", color: "#66BB6A" },
+  workout:    { label: "筋トレ",     icon: "💪", color: "#d68a7c" },
+  medicine:   { label: "専門医勉強", icon: "🧠", color: "#d9955f" },
+  instrument: { label: "楽器練習",   icon: "🎵", color: "#c391be" },
+  english:    { label: "英語学習",   icon: "🌐", color: "#5eb6b0" },
+  cooking:    { label: "自炊",       icon: "🍳", color: "#9dad70" },
   // 読書は本棚(wt_reading_v1)と連動。進んだページ数は ctx.readPages(key) から。XP・習慣のゴールドは付かない(ページのゴールドだけ)
-  reading:    { label: "読書",       icon: "📖", color: "#8FB3D9" },
+  reading:    { label: "読書",       icon: "📖", color: "#80a7d9" },
 };
-export const HABIT_COLORS = ["#E57373", "#FFA726", "#dfbd7c", "#66BB6A", "#26C6DA",
-  "#7986CB", "#BA68C8", "#F06292", "#90A4AE"];
+// 2026-12 配色「ジャズクラブ」: 以前の既定色で保存された習慣は新しい色に読み替える(自分で選んだほかの色はそのまま)
+const OLD_COLORS = {
+  "#e57373": "#d68a7c", "#ffa726": "#d9955f", "#7986cb": "#c391be", "#26c6da": "#5eb6b0", "#66bb6a": "#9dad70",
+  "#8fb3d9": "#80a7d9", "#dfbd7c": "#d4ac68", "#ba68c8": "#a293d1", "#f06292": "#d28ea0", "#90a4ae": "#92a9b4",
+};
+export const HABIT_COLORS = ["#d68a7c", "#d9955f", "#d4ac68", "#9dad70", "#5eb6b0",
+  "#c391be", "#a293d1", "#d28ea0", "#92a9b4"];
 export const ICON_SUGGESTIONS = ["🪥", "🧘", "🚶", "📖", "💧", "🛏️", "☀️", "🥗", "✍️", "🧹", "💊", "🎧"];
 export const GOAL_TYPES = ["check", "count", "minutes"];
 export const FREQ_TYPES = ["daily", "days", "weekly"];
@@ -81,7 +86,7 @@ export function normalizeHabit(h) {
     id: String(h?.id || "h_" + Date.now().toString(36)),
     name: String(h?.name || (link ? LINKS[link].label : "新しい習慣")).slice(0, 40),
     icon: String(h?.icon || (link ? LINKS[link].icon : "✨")).slice(0, 8),
-    color: /^#[0-9a-fA-F]{6}$/.test(h?.color || "") ? h.color : (link ? LINKS[link].color : HABIT_COLORS[2]),
+    color: /^#[0-9a-fA-F]{6}$/.test(h?.color || "") ? (OLD_COLORS[h.color.toLowerCase()] || h.color) : (link ? LINKS[link].color : HABIT_COLORS[2]),
     link,
     goal: { type: goalType, target: goalType === "check" ? 1 : clampInt(h?.goal?.target, 1, 999, goalType === "minutes" ? 15 : 2) },
     freq: { type: freqType, days, times: freqType === "weekly" ? clampInt(h?.freq?.times, 1, 7, 3) : 1 },
