@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/avatar/novice.png" id="home-icon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&text=0123456789LEVEL&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -620,6 +621,7 @@ textarea.field-input { height:76px; resize:vertical; }
 <link rel="stylesheet" href="css/refine.css">
 <link rel="stylesheet" href="css/street-bg.css">
 <link rel="stylesheet" href="css/hero-fx.css">
+<link rel="stylesheet" href="css/jazz-stage.css">
 </head>
 <body data-app="tracker">
 <div id="app">
@@ -1077,69 +1079,55 @@ function renderStatus(){
   const next=tracks.slice().sort((a,b)=>(a.span-a.into)-(b.span-b.into))[0];
   const statLabel=id=>STAT_DEFS.find(s=>s.id===id)?.label||tracks.find(t=>t.id===id)?.label||"";
 
-  // Compact hero card: character on the left, level + job + stat bars on the right
+  // 育成タブ = ジャズクラブのステージ。主人公にスポットライト、レベルはネオン看板、XPはVUメーター
   const jobSt=jobState(tracks);
   const jobName=jobDisplayName(jobSt);
-  const hero=el("div","hero-card hero-compact");
+  const VU=24;
+  const vu=Array.from({length:VU},(_,i)=>{
+    const on=next&&(next.pct/100)*VU-i>=1;
+    return `<i class="${on?"on":""}${i>=16?" y":""}${i>=21?" r":""}"></i>`;
+  }).join("");
+  const hero=el("div","hero-card hero-compact jz-stage");
   hero.innerHTML=`
+    <div class="jz-beam" aria-hidden="true"></div><div class="jz-pool" aria-hidden="true"></div>
     <span class="hero-sprite-box"><span class="hero-sprite-clip"><img class="hero-sprite" alt="${jobName}"></span></span>
-    <div class="hero-info">
-      <div class="hero-job">${jobName}</div>
-      ${STAT_DEFS.map(s=>{
-        const t=tracks.find(x=>x.id===s.id);
-        if(!t)return "";
-        const pct=Math.round(t.lvl/maxStat*100);
-        return `<div class="char-stat-row">
-          <span class="char-stat-lbl"><i class="stat-dot" style="background:${t.color}" aria-hidden="true"></i>${s.label}</span>
-          <div class="char-stat-bar"><div class="char-stat-fill" style="width:${pct}%;background:${t.color}"></div></div>
-          <span class="char-stat-val">${t.lvl}</span>
-        </div>`;
-      }).join("")}
-    </div>
-    <div class="lv-box">
-      <div class="lv-badge"><b>${totalLvl}</b><small>LEVEL</small></div>
-      <div class="lv-total">${totalXP.toLocaleString()}<small>これまでに獲得したXP</small></div>
-      <div class="lv-seg">${xpBlocks(next?next.pct:0,20)}</div>
-      <div class="lv-next">${next?`Lv.${totalLvl+1} まで あと <b>${next.span-next.into} XP</b>（${statLabel(next.id)}が次にレベルアップ）`:""}</div>
+    <div class="jz-neon"><small>LEVEL</small><b>${totalLvl}</b></div>
+    <div class="jz-plate"><small>今夜の主役</small>${jobName}</div>
+    <div class="jz-vu" role="img" aria-label="${next?`Lv.${totalLvl+1}まであと${next.span-next.into}XP`:""}">
+      <div class="jz-leds">${vu}</div>
+      <div class="jz-vu-t"><span>EXP ${totalXP.toLocaleString()}</span>${next?`<span>Lv.${totalLvl+1}まで <b>あと${next.span-next.into}</b>（${statLabel(next.id)}）</span>`:""}</div>
     </div>`;
   wrap.appendChild(hero);
   const heroImg=hero.querySelector(".hero-sprite");
   setHeroSprite(heroImg,jobSt);
   hero.querySelector(".hero-sprite-box").onclick=()=>openHeroZoom(heroImg.src,jobName,totalLvl);
-  window.HabitUI?.renderRewardCard(wrap);
 
-  // Track cards
-  tracks.forEach(t=>{
-    const card=el("div","track-card");
-    // Decay status line
-    let statusLine="";
+  // 5つの能力 = ミキサーの横向きフェーダー。つまみの位置 = レベル、光るLED = 次のレベルまで
+  const mixer=el("div","jz-mixer");
+  mixer.innerHTML=`<div class="jz-mh">MIXER<span>つまみ＝レベル ・ 光＝次のレベルまで</span></div>`;
+  STAT_DEFS.forEach(s=>{
+    const t=tracks.find(x=>x.id===s.id);
+    if(!t)return;
+    let warn="";
     if(t.rawXP>0){
-      if(t.decayDays>0){
-        // Currently decaying
-        statusLine=`<div class="decay-warn">⚠️ ${t.idle}日サボり中 ・ 減衰 −${t.lost} XP</div>`;
-      }else if(t.lastDate){
-        const remain=DECAY_GRACE_DAYS-(t.idle||0);
-        if((t.idle||0)>=4){
-          statusLine=`<div class="decay-soon">あと${remain}日で減衰開始（最後の実施から${t.idle}日）</div>`;
-        }
-      }
+      if(t.decayDays>0)warn=`<div class="jz-warn">${t.idle}日お休み中 ・ 減衰 −${t.lost} XP</div>`;
+      else if(t.lastDate&&(t.idle||0)>=4)warn=`<div class="jz-soon">あと${DECAY_GRACE_DAYS-(t.idle||0)}日で減衰開始（最後の実施から${t.idle}日）</div>`;
     }
-    card.innerHTML=`
-      <div class="track-top">
-        <div class="track-icon" style="background:${t.color}22">${t.icon}</div>
-        <div>
-          <div class="track-name">${t.label}</div>
-          <div class="track-rank">${rankTitle(t.lvl)}</div>
-        </div>
+    const pos=Math.round(t.lvl/maxStat*100);
+    const ch=el("div","jz-ch");
+    ch.style.setProperty("--c",t.color);
+    ch.innerHTML=`
+      <div class="jz-ch-top">
+        <div class="jz-name"><b>${s.label}</b><small>${t.label}</small></div>
+        <div class="jz-fader" aria-hidden="true"><div class="jz-groove"><i class="jz-fill" style="width:${pos}%"></i></div><span class="jz-cap" style="left:${pos}%"></span></div>
+        <div class="jz-lcd" aria-label="レベル${t.lvl}">${t.lvl}</div>
       </div>
-      <div class="lv-row" style="--c:${t.color}">
-        <span class="lv-mini">${t.lvl}</span>
-        <div class="lv-mseg">${xpBlocks(t.pct,15,false)}</div>
-      </div>
-      <div class="xp-text">Lv.${t.lvl+1}まで あと ${t.span-t.into} XP</div>
-      ${statusLine}`;
-    wrap.appendChild(card);
+      <div class="jz-ch-bot"><span class="jz-rank">${rankTitle(t.lvl)}</span><div class="jz-meter">${xpBlocks(t.pct,15,false)}</div><span class="jz-rest">あと ${t.span-t.into} XP</span></div>
+      ${warn}`;
+    mixer.appendChild(ch);
   });
+  wrap.appendChild(mixer);
+  window.HabitUI?.renderRewardCard(wrap);
 
   // Info note
   wrap.appendChild(el("p","",
@@ -2799,7 +2787,7 @@ function renderRewardCard(wrap) {
   const s = loadState(), r = s.reward;
   const week = Array.from({ length: 7 }, (_, i) => H.goldOn(r, H.addDays(s.today, -i))).reduce((a, b) => a + b, 0);
   const saved = Object.values(r.freezes).reduce((a, x) => a + x.length, 0);
-  wrap.appendChild(el("p", "section-label", "ゴールドともちもの"));
+  wrap.appendChild(el("p", "section-label jz-label", "<span>TIP JAR</span>ゴールドともちもの"));
   const card = el("div", "stats-card");
   card.innerHTML = `<div class="rw-top"><div class="rw-gold">${UIIcon.coin}${fmt(H.balance(r))}<small>G</small></div>
       <div class="rw-shield">${UIIcon.shield}まもりの護符 ${H.shieldCount(r)}/${H.SHIELD_MAX}${saved ? `<br>${saved}回 連続記録を守りました` : ""}</div></div>
@@ -2879,7 +2867,7 @@ function renderQuestCard(wrap, s) {
   const board = questBoardOf(s), ready = Q.claimableQuests(board);
   updateQuestBadge(board);
   const claimedN = Object.keys(s.reward.quests?.claimed || {}).length;
-  wrap.appendChild(el("p", "section-label", "クエスト掲示板"));
+  wrap.appendChild(el("p", "section-label jz-label", "<span>SET LIST</span>クエスト掲示板"));
   const card = el("div", "stats-card");
   card.appendChild(el("div", "rw-today", `受け取り済み ${claimedN}件 ・ 制覇 ${board.filter(q => q.done).length}/${board.length}`));
   const top = [...ready, ...board.filter(q => !q.done && !q.claimable).sort((a, b) => b.ratio - a.ratio)].slice(0, 3);
