@@ -1,0 +1,70 @@
+/* 育成タブ: ジャズクラブのステージ（主人公＋ネオンのLEVEL＋VUメーター）と、5つの能力の横向きフェーダー */
+#status-view .jz-stage { position:relative; display:block; height:310px; padding:0; overflow:hidden; border-radius:18px;
+  border:1px solid #3a2c1c; background:#0c0907 url("../img/bg/jazz-stage.png") center 68%/auto 118% no-repeat;
+  image-rendering:pixelated; box-shadow:0 10px 30px rgba(0,0,0,.55); }
+#status-view .jz-stage::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,6,4,.15),transparent 40%,rgba(10,6,4,.6)); }
+.jz-beam { position:absolute; left:50%; top:-20px; width:240px; height:320px; z-index:2; pointer-events:none;
+  transform:translateX(-50%); mix-blend-mode:screen;
+  background:linear-gradient(180deg,rgba(255,236,190,.42),rgba(255,226,160,.1) 70%,transparent);
+  clip-path:polygon(42% 0,58% 0,100% 100%,0 100%); animation:jzBeam 4s ease-in-out infinite; }
+@keyframes jzBeam { 50% { opacity:.72; } }
+.jz-pool { position:absolute; left:50%; bottom:58px; width:210px; height:34px; z-index:2; transform:translateX(-50%);
+  border-radius:50%; background:radial-gradient(rgba(255,230,170,.42),transparent 70%); pointer-events:none; }
+#status-view .jz-stage .hero-sprite-box { position:absolute; left:50%; bottom:64px; z-index:3; transform:translateX(-50%);
+  padding:0; border:0; background:none; filter:drop-shadow(0 6px 6px rgba(0,0,0,.6)); }
+#status-view .jz-stage .hero-sprite { height:170px; filter:none; }
+.jz-neon { position:absolute; left:14px; top:14px; z-index:4; padding:6px 12px 5px; border:2px solid #ff8a5c; border-radius:10px;
+  background:rgba(20,8,6,.55); color:#ffd9a0; text-align:center;
+  box-shadow:0 0 8px #ff6a3c,inset 0 0 8px #ff6a3c; text-shadow:0 0 6px #ff6a3c,0 0 14px #ff6a3c; animation:jzFlick 6s infinite; }
+.jz-neon small { display:block; font:400 11px/1.2 "DotGothic16",var(--cond); letter-spacing:.2em; color:#ffb38f; }
+.jz-neon b { display:block; font:400 38px/1 "DotGothic16",var(--cond); }
+@keyframes jzFlick { 0%,92%,100% { opacity:1; } 93% { opacity:.5; } 95% { opacity:1; } 96% { opacity:.6; } }
+.jz-plate { position:absolute; right:14px; top:16px; z-index:4; max-width:48%; padding:5px 10px; border-radius:4px;
+  background:linear-gradient(#e9c98a,#b88a48); color:#2a1a0c; font-size:12px; font-weight:700; line-height:1.35;
+  box-shadow:0 2px 0 #6b4a22; }
+.jz-plate small { display:block; font-size:10px; font-weight:500; opacity:.75; }
+.jz-vu { position:absolute; left:12px; right:12px; bottom:10px; z-index:4; padding:8px 10px; border-radius:10px;
+  background:rgba(14,10,7,.84); border:1px solid #4a3a26; }
+.jz-leds { display:flex; gap:3px; }
+.jz-leds i { flex:1; height:10px; border-radius:2px; background:#2a2219; }
+.jz-leds i.on { background:#7fd38a; box-shadow:0 0 6px #7fd38a; }
+.jz-leds i.on.y { background:#f2c35c; box-shadow:0 0 6px #f2c35c; }
+.jz-leds i.on.r { background:#ff7a5c; box-shadow:0 0 6px #ff7a5c; }
+.jz-vu-t { display:flex; justify-content:space-between; gap:8px; margin-top:5px; font-size:11px; color:#cbbfae;
+  font-variant-numeric:tabular-nums; }
+.jz-vu-t b { color:#fff; }
+
+/* ミキサー: 1つの能力 = 1本の横向きチャンネル */
+.jz-mixer { margin:12px 0 4px; padding:12px 12px 4px; border-radius:18px; border:1px solid #3e3122;
+  background:linear-gradient(180deg,#2a221a,#17120d); }
+.jz-mh { display:flex; justify-content:space-between; align-items:baseline; margin:0 2px 10px;
+  font:600 12px var(--cond); letter-spacing:.14em; color:var(--gold); }
+.jz-mh span { font:500 10.5px "Noto Sans JP",sans-serif; letter-spacing:0; color:#8d806d; }
+#status-view .jz-ch { margin:0 0 8px; padding:10px 12px 9px; border-radius:12px; border:1px solid #2c241a; background:#100c09; }
+.jz-ch-top { display:grid; grid-template-columns:76px minmax(0,1fr) 46px; align-items:center; gap:10px; }
+.jz-name b { display:block; font-size:14px; color:var(--c); }
+.jz-name small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10px; color:#8d806d; margin-top:1px; }
+.jz-lcd { min-width:46px; padding:2px 8px; border-radius:6px; background:#0a0806; text-align:center;
+  font:400 22px/1.1 "DotGothic16",var(--cond); color:var(--c); text-shadow:0 0 8px var(--c); }
+.jz-fader { position:relative; margin:0 13px; height:18px; }
+.jz-groove { position:absolute; left:0; right:0; top:6px; height:6px; border-radius:3px; background:#050403; overflow:hidden;
+  box-shadow:inset 0 1px 2px #000; }
+.jz-fill { display:block; height:100%; background:var(--c); opacity:.45; }
+.jz-cap { position:absolute; top:0; width:26px; height:18px; transform:translateX(-50%); border-radius:3px;
+  background:linear-gradient(90deg,#9b9384,#e8e1d6 45%,#e8e1d6 55%,#9b9384); box-shadow:0 2px 3px rgba(0,0,0,.7); }
+.jz-cap::after { content:""; position:absolute; top:3px; bottom:3px; left:12px; width:2px; background:var(--c); }
+.jz-ch-bot { display:grid; grid-template-columns:76px minmax(0,1fr) auto; align-items:center; gap:10px; margin-top:7px; }
+.jz-rank { font-size:10.5px; color:#8d806d; }
+.jz-meter { flex:1; display:flex; gap:2px; }
+.jz-meter i { flex:1; height:6px; border-radius:1px; background:#221b14; }
+.jz-meter i.on { background:var(--c); box-shadow:0 0 4px var(--c); }
+.jz-rest { font-size:10.5px; color:#a99c88; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.jz-warn, .jz-soon { margin-top:6px; font-size:11px; }
+.jz-warn { color:#e8907a; }
+.jz-soon { color:#cfa65e; }
+
+.jz-label span { margin-right:8px; font:600 11px var(--cond); letter-spacing:.16em; color:var(--gold); }
+
+@media (prefers-reduced-motion:reduce) { .jz-beam, .jz-neon { animation:none; } }
+@media (max-width:340px) { #status-view .jz-stage .hero-sprite { height:150px; } .jz-plate { font-size:11px; } }
