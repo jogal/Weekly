@@ -1,12 +1,12 @@
 // Optional browser regression checks: requires Playwright and an installed Chromium.
-// NODE_PATH=<path containing playwright> BROWSER_PATH=<chromium> node tests/gym-ui.cjs
+// NODE_PATH=<path containing playwright> BROWSER_PATH=<chromium> node tests/app-ui.cjs
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const root = path.resolve(__dirname,'..');
-const mime = {'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
+const mime = {'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.woff':'font/woff','.woff2':'font/woff2'};
 const server = http.createServer((req,res)=>{
   const url = new URL(req.url,'http://localhost');
   const file = path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/gym.html':url.pathname));
@@ -50,21 +50,32 @@ const server = http.createServer((req,res)=>{
   for(const page of ['tracker','gym']) {
     console.log('Checking',page);
     const p=await pageAt(page,390,seed);
+    if (page === 'tracker') {
+      assert.deepEqual(await p.locator('.tab-btn').evaluateAll(bs => bs.map(b => b.dataset.tab)), ['today','jobs','stats']);
+    }
     for(const width of [320,375,390,430,1024]) {
       await p.setViewportSize({width,height:844});
       const tabs=await p.locator('.tab-btn').count();
       for(let i=0;i<tabs;i++) {
         const button = p.locator('.tab-btn').nth(i);
         await button.click();
-        if (page === 'tracker' && await button.getAttribute('data-tab') === 'jobs') {
+        if (page === 'tracker') {
+          const name = await button.getAttribute('data-tab');
           const jobs = p.locator('#weekly-jobs');
-          await jobs.locator('.job[data-id="doc"]').waitFor();
-          assert.ok(await jobs.locator('.job[data-id="doc"]').evaluate(e => e.scrollWidth <= e.clientWidth));
-          await jobs.locator('button[data-view="stats"]').click();
-          await jobs.locator('button[data-period="year"]').click();
-          await jobs.locator('.stat-card').first().waitFor();
-          await jobs.locator('button[data-original="stats"]').first().click();
-          await jobs.waitFor({state:'hidden'});
+          if (name === 'today') {
+            await p.locator('#today-view').waitFor();
+            await jobs.waitFor({state:'hidden'});
+          } else if (name === 'jobs') {
+            const doc = jobs.locator('.job[data-id="doc"]');
+            await doc.waitFor();
+            assert.ok(await doc.evaluate(e => e.scrollWidth <= e.clientWidth));
+            assert.equal(await jobs.locator('#tabbar').count(), 0, 'only one navigation bar');
+          } else {
+            await jobs.locator('#stats .stat-switch button[data-period="year"]').click();
+            await jobs.locator('#stats .stat-card').first().waitFor();
+            assert.ok(await jobs.locator('#stats').evaluate(e => e.scrollWidth <= e.clientWidth));
+          }
+          assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), name);
         }
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${page} ${width} body overflow`);
         // iOSのホーム画面アプリで100dvhが短くなる問題の回避: 高さの単位ではなく四辺固定で全高を使う
@@ -93,16 +104,28 @@ const server = http.createServer((req,res)=>{
       assert.match(await p.evaluate(()=>localStorage.getItem('spot_logs')),/窓辺の席/);
       await p.clock.runFor(3000);await p.evaluate(()=>document.fonts.ready);
       if(shots)await p.screenshot({path:path.join(shots,'weekly-mobile.png')});
-      await p.locator('[data-tab="status"]').click();
+      await p.locator('[data-tab="jobs"]').click();
+      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
       await p.waitForFunction(()=>document.querySelector('#status-view .hero-sprite')?.naturalWidth>0);
       assert.ok(await p.locator('#status-view .hero-sprite').evaluate(img=>img.naturalWidth>0));
+      assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'jobs');
       if(shots)await p.screenshot({path:path.join(shots,'weekly-growth-mobile.png')});
+      await p.locator('#hub-back').click();
+      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').waitFor();
+      await p.locator('[data-tab="today"]').click();
+      await p.locator('#today-view').waitFor();
     }
     await p.locator('#menu-open').click();await p.locator('#menu-close').click();
     await p.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;});
     await p.reload();await p.context().setOffline(true);await p.reload();
     assert.equal(await p.locator('#header').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
     assert.ok(await p.evaluate(async()=>(await caches.match('./css/weekly-theme.css'))!==undefined));
+    if (page === 'tracker') {
+      await p.locator('[data-tab="jobs"]').click();
+      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').waitFor();
+      await p.locator('[data-tab="stats"]').click();
+      await p.locator('#weekly-jobs #stats .stat-card').first().waitFor();
+    }
     await p.context().close();
   }
   assert.deepEqual(errors,[]);

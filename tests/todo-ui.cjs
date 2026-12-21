@@ -77,33 +77,40 @@ const server = http.createServer((req, res) => {
   assert.equal(await balance(), g0 + 4);
   assert.deepEqual(Object.keys((await todo()).rlog['2026-10-18']).length, 2);
 
-  // 3b) 統計タブで日課の連続達成カレンダー(週ごと、新しい週が上)。今日タブには出さない
-  assert.equal(await p.locator('#today-view .td-rcal, .td-cal').count(), 0);
+  // 3b) 日課は統計の週一覧で1行だけ表示。展開して8週間の記録を確認する
+  assert.equal(await p.locator('#today-view .habit-matrix, #today-view .history-table').count(), 0);
   await p.locator('[data-tab="stats"]').click();
-  await p.waitForSelector('.td-rcal');
-  assert.equal(await p.locator('.td-rcal[data-rid]').count(), 2);
-  const cal = p.locator('.td-rcal', { hasText: '歯みがき' });
-  assert.match(await cal.innerText(), /🔥1日連続[\s\S]*最長 1日/);
-  assert.equal(await cal.locator('.td-rcal-day.today').evaluate(e => e.classList.contains('done')), true);
-  assert.equal(await cal.locator('.td-rcal-wk').count(), 9, 'header + 8 weeks');
-  // 統計の上の「1週間の習慣」にも日課の行が出る
-  assert.equal(await p.locator('.so-wk .so-wk-n', { hasText: '歯みがき' }).count(), 1);
+  const stats = p.locator('#weekly-jobs #stats');
+  const routines = stats.locator('[data-track^="routine-"]');
+  const cal = routines.filter({ hasText: '歯みがき' });
+  const expand = async track => {
+    const summary = track.locator('summary');
+    await summary.waitFor();
+    if (!await track.evaluate(el => el.open)) await summary.click();
+    await track.locator('.track-scores').waitFor();
+  };
+  const changePeriod = period => stats.locator(`.stat-controls [data-period="${period}"]`).click();
+  await expand(cal);
+  assert.equal(await routines.count(), 2);
+  assert.match(await cal.locator('.track-scores').innerText(), /連続 1日[\s\S]*期間最長 1日/);
+  assert.equal(await cal.locator('summary > span.done:last-child').count(), 1, 'Sunday 10/18 is complete');
+  assert.equal(await cal.locator('.history-table .day-matrix').count(), 8);
+  assert.equal(await cal.locator('.history-table .day-matrix:last-child > span.done').count(), 1);
   await cal.scrollIntoViewIfNeeded();
   if (shots) await p.screenshot({ path: path.join(shots, 'todo-routine-cal.png') });
-  // 年間表示では日課も1年ぶんのヒートマップ(2026年は木曜はじまり → 先頭に空き3つ)
-  await p.locator('button', { hasText: '年間' }).click();
-  await p.waitForSelector('.td-ryear');
-  assert.equal(await p.locator('.td-ryear[data-rid]').count(), 2);
-  assert.equal(await p.locator('.td-rcal[data-rid] .td-rcal-grid').count(), 0, 'no 8-week grid in year mode');
-  const yr = p.locator('.td-ryear', { hasText: '歯みがき' });
-  assert.equal(await yr.locator('.hm-ycell').count(), 3 + 365);
-  assert.equal(await yr.locator('.hm-ycell.empty').count(), 3);
-  assert.equal(await yr.locator('.hm-ycell.today').evaluate(e => e.classList.contains('done')), true);
-  assert.match(await yr.innerText(), /この年 1\/1日/);
-  assert.equal(await yr.locator('.hm-months div:has-text("12月")').count(), 1);
-  if (shots) { await yr.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'todo-routine-year.png') }); }
-  await p.locator('button', { hasText: '月間' }).click();
-  await p.waitForSelector('.td-rcal-grid');
+  // 年間は半年ずつ2段のヒートマップ。2026年の年初は木曜、下半期は水曜
+  await changePeriod('year');
+  await expand(cal);
+  assert.equal(await routines.count(), 2);
+  assert.equal(await cal.locator('.history-table').count(), 0);
+  assert.equal(await cal.locator('.heat-grid button').count(), 365);
+  assert.equal(await cal.locator('.heat-grid').first().locator('i').count(), 3);
+  assert.equal(await cal.locator('.heat-grid').last().locator('i').count(), 2);
+  assert.equal(await cal.locator('.heat-grid [data-inspect="2026-10-18"].now.done').count(), 1);
+  assert.match(await cal.locator('.track-scores').innerText(), /年間 1日達成/);
+  assert.equal(await cal.locator('[data-month="2026-12-01"]').count(), 1);
+  if (shots) { await cal.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'todo-routine-year.png') }); }
+  await changePeriod('month');
   await p.locator('[data-tab="today"]').click();
   await p.waitForSelector('#today-view .td-routine');
 
@@ -123,17 +130,19 @@ const server = http.createServer((req, res) => {
   assert.equal(await balance(), gA, 'a slip costs no gold');
   assert.match(await p.locator('.td-head', { hasText: '日課' }).innerText(), /日課 2\/2/);
   await p.locator('[data-tab="stats"]').click();
-  await p.waitForSelector('.td-rcal.avoid');
-  assert.match(await p.locator('#stats-view').innerText(), /やめたいこと（守れた日）/);
-  const av = p.locator('.td-rcal.avoid');
-  assert.match(await av.innerText(), /連続なし[\s\S]*最長 0日 ・ 直近30日 守れた 0\/1日/);
-  assert.equal(await av.locator('.td-rcal-day.today').evaluate(e => e.classList.contains('slip')), true);
-  assert.equal(await p.locator('.td-rcal[data-rid]:not(.avoid)').count(), 2);
+  const av = routines.filter({ hasText: '夜中のスマホ' });
+  await expand(av);
+  assert.equal(await stats.locator('.matrix-head b', { hasText: 'やめたいこと' }).count(), 1);
+  assert.match(await av.locator('.track-scores').innerText(), /連続 0日[\s\S]*期間最長 0日[\s\S]*直近30日 0日守れた/);
+  assert.equal(await av.locator('summary > span.slip:last-child').count(), 1);
+  assert.equal(await routines.count(), 3);
   await p.locator('[data-tab="today"]').click();
   await phone().click(); await p.clock.runFor(400); // 取り消すと今日は守れた日
   await p.locator('[data-tab="stats"]').click();
-  assert.match(await p.locator('.td-rcal.avoid').innerText(), /🛡1日連続で守れた/);
-  if (shots) { await p.locator('.td-rcal.avoid').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'todo-avoid-stats.png') }); }
+  await expand(av);
+  assert.match(await av.locator('.track-scores').innerText(), /連続 1日[\s\S]*直近30日 1日守れた/);
+  assert.equal(await av.locator('summary > span.done:last-child').count(), 1);
+  if (shots) { await av.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'todo-avoid-stats.png') }); }
   await p.locator('[data-tab="today"]').click();
   if (shots) await p.screenshot({ path: path.join(shots, 'todo-avoid-today.png') });
 
@@ -200,6 +209,33 @@ const server = http.createServer((req, res) => {
 
   assert.match(await card.innerText(), /80G/);
 
+  // 5c) 未指定の所属は自動判定し、手動で変更したときだけ割り当てを保存する
+  const taskId = await card.getAttribute('data-tid');
+  const savedJob = () => p.evaluate(id => JSON.parse(localStorage.getItem('wt_jobs_v1') || '{}')['task-' + id], taskId);
+  const jobTag = card.locator('.job-tag');
+  const jobPicker = p.locator('#hb-sheet select.task-job[aria-label="ジョブ"]');
+  const editJob = async (from, to) => {
+    const summary = card.locator('.td-task');
+    if (await summary.getAttribute('aria-expanded') === 'false') await summary.click();
+    await card.locator('.td-tbtn', { hasText: '編集' }).click();
+    assert.equal(await jobPicker.inputValue(), from);
+    assert.equal(await jobPicker.locator('option[value="auto"]').textContent(), '自動（医師）');
+    await jobPicker.selectOption(to);
+    await p.locator('#hb-sheet .btn-primary', { hasText: '保存' }).click();
+  };
+  assert.equal(await jobTag.innerText(), '医師');
+  assert.equal(await savedJob(), undefined);
+  await editJob('auto', 'li');
+  assert.equal(await jobTag.innerText(), '生活者');
+  assert.equal(await savedJob(), 'li');
+  await p.reload();
+  assert.equal(await jobTag.innerText(), '生活者');
+  await editJob('li', 'auto');
+  assert.equal(await jobTag.innerText(), '医師');
+  assert.equal(await savedJob(), undefined);
+  assert.equal((await todo()).tasks[0].steps[0].doneOn, '2026-10-18');
+  assert.equal(await balance(), g0 + 4 + 5);
+
   // 6) 完了にする(+80G) → 演出が出る。今日の一覧に完了として残り、完了したタスクに入る
   await card.locator('.td-tbtn', { hasText: '完了にする' }).click();
   await p.waitForSelector('.td-celebrate');
@@ -224,7 +260,7 @@ const server = http.createServer((req, res) => {
   const fig = (await todo()).tasks[0].steps.find(x => x.name === '図1を作る');
   assert.equal(fig.doneOn, '2026-10-17');
   // 昨日には今日作った日課は出ない
-  assert.match(await p.locator('#today-view').innerText(), /歯みがき・薬など/);
+  assert.equal(await p.locator('#today-view .td-routine').count(), 0);
   await p.locator('.hb-day[data-day="2026-10-18"]').click();
 
   // 8) 日課を消す: 今日やっていれば今日は残り、明日から出ない。ゴールドは残る
@@ -236,18 +272,25 @@ const server = http.createServer((req, res) => {
   await p.waitForFunction(() => JSON.parse(localStorage.getItem('wt_todo_v1')).routines.find(r => r.name === '歯みがき').archivedOn);
   assert.equal(await balance(), before);
   assert.equal((await todo()).routines.find(r => r.name === '歯みがき').archivedOn, '2026-10-19');
-  // 消した日課は統計にも出さない(ほかの日課は出る)
+  // アーカイブ前の達成は統計に残し、翌日から日課の対象外にする
   await p.locator('[data-tab="stats"]').click();
-  await p.waitForSelector('.td-rcal');
-  assert.equal(await p.locator('.td-rcal', { hasText: '歯みがき' }).count(), 0);
-  assert.ok(await p.locator('.td-rcal', { hasText: '降圧薬' }).count() >= 1);
+  await expand(cal);
+  assert.equal(await cal.locator('summary > span.done:last-child').count(), 1);
+  assert.equal(await routines.filter({ hasText: '降圧薬' }).count(), 1);
+  await p.clock.fastForward(24 * 60 * 60 * 1000);
   await p.locator('[data-tab="today"]').click();
   await p.waitForSelector('#today-view .hb-card');
 
-  // 9) 再読み込みしても残る。バックアップに含まれる
+  // 9) 翌日も未完了のタスクと既存の記録は残る
   await p.reload(); await p.waitForSelector('#today-view .hb-card');
   assert.equal(await p.locator('.td-task', { hasText: '症例報告' }).count(), 1);
   assert.equal(await balance(), before);
+  assert.equal(await p.locator('#today-view .td-routine', { hasText: '歯みがき' }).count(), 0);
+  assert.equal(await p.locator('#today-view .td-routine', { hasText: '降圧薬' }).count(), 1);
+  await p.locator('[data-tab="stats"]').click();
+  await expand(cal);
+  assert.equal(await cal.locator('summary > span.off').first().count(), 1);
+  assert.equal(await cal.locator('.history-table .day-matrix').nth(6).locator('span.done:last-child').count(), 1);
 
   assert.deepEqual(errors, []);
   console.log('Todo UI: add chooser, routines (slots, toggle gold, edit, delete), tasks (steps, order, done, back-dating), reload passed.');

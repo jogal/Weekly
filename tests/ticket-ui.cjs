@@ -112,8 +112,9 @@ const server = http.createServer((req, res) => {
   assert.match(await p.locator('#hb-sheet .tk-link').innerText(), /1枚/);
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
 
-  // 6) 育成タブからもチケットを開ける
-  await p.locator('[data-tab="status"]').click();
+  // 6) ジョブ内の育成画面からもチケットを開ける
+  await p.locator('[data-tab="jobs"]').click();
+  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
   await p.locator('#status-view .rw-tk').click();
   assert.match(await p.locator('#hb-sheet .tk-row').innerText(), /映画を観る/);
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();

@@ -22,12 +22,62 @@ export function jobItemId(kind, sourceId) {
     ch => '~' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
+// 目的が明確な語を「英語」「勉強」などの広い語より優先。予約や購入だけでは決めない。
+const TASK_RULES = [
+  ['doc', /医師|医療|医学|内科|外科|専門医|研修医|臨床|症例|病歴|病棟|当直|回診|外来|診療|診断書|紹介状|カルテ|患者|処方|退院|入院時|サマリ/],
+  ['doc', /カンファ|抄読会|学会|学術集会|地方会|抄録|演題|治験|倫理審査|神経学|脳卒中|脳波|筋電図|医局|ポスター発表|認定医|専門研修|教育研修会/],
+  // 略称に開催回を付けた医療系の学会や、病歴登録システムの略記。
+  ['doc', /\b(?:neuro|jsn|jsim|aan|ean|aha|esc)[ -]?\d{1,4}\b/i],
+  ['doc', /\b(?:j[ \t‐‑–—−ー-]*osler|osler|jsim|usmle|medical|clinical|medicine|neurolog(?:y|ical)|patients?|grand rounds|ward rounds|discharge summar(?:y|ies))\b/i],
+  ['doc', /\b(?:case reports?|case presentations?|board exams?|conference abstracts?|abstract submission|submit (?:an? )?abstract|poster presentation)\b/i],
+  ['doc', /(?:^|[^\w.])JS\s*(?:入力|登録|提出|要約)/],
+  ['mu', /楽器|演奏|音楽|楽譜|譜面|譜読み|採譜|耳コピ|音階|作曲|編曲|合奏|吹奏楽|ジャズ|サックス|サクソ[フホ]ォ?ン|ピアノ|ギター|ドラム|トランペット|トロンボーン/],
+  ['mu', /ジャムセッション|セッション曲|ビッグバンド|バンド練|バンドリハ|リハーサル|ロングトーン|アドリブ|アンサンブル|ライブ出演|スケール練習/],
+  ['mu', /\b(?:jazz|music|sax(?:ophone)?|piano|guitar|drums?|trumpet|trombone|violin|concerts?|recitals?|rehearsals?|jam session|big band|sheet music|improvisation)\b/i],
+  ['tr', /筋トレ|宅トレ|ジム|水泳|泳ぐ|スイミング|ランニング|ジョギング|マラソン|ウォーキング|サイクリング|筋力|ダンベル|腕立て|スクワット|ベンチプレス|デッドリフト|ストレッチ|ヨガ|フィットネス|トレーニング|有酸素|運動/],
+  ['tr', /\b(?:gym|workouts?|fitness|swim(?:ming)?|running|jogging|marathon|weightlifting|strength training|cardio|squats?|bench press|deadlifts?|dumbbells?|yoga|stretching)\b/i],
+  ['li', /家事|掃除|洗濯|自炊|料理|食器|引っ越し|引越し|片付け|家計|確定申告|ゴミ出し|ごみ出し|\b(?:chores|laundry|housework|groceries|cooking|cleaning)\b/i],
+  ['doc', /研究|論文|査読|文献検索|文献レビュー|\b(?:research|manuscript|peer review|pubmed|literature review)\b/i],
+  ['sc', /知識人|教養|読書|読了|本を読む|図書館|哲学|語学|英語|英会話|英単語|英検|学習|勉強|\b(?:english|toeic|toefl|ielts|vocabulary|philosophy|reading|book club|book review|study|studying)\b/i],
+];
+const TASK_ICONS = [
+  ['doc', /🏥|🩺|🥼|🔬|🧪/u], ['tr', /💪|🏋|🏃|🏊|🚴/u],
+  ['mu', /🎤|🎷|🎹|🎺|🎵|🎼|🎸/u], ['sc', /📚|📖|🎓|📕/u],
+];
+
+const taskText = row => typeof row === 'string' ? row : [row?.name, row?.title].filter(Boolean).join('\n');
+function jobFromText(value) {
+  const text = value.normalize('NFKC');
+  return TASK_RULES.find(([, pattern]) => pattern.test(text))?.[0];
+}
+
+// 未指定のタスクだけで使う推定値。保存はせず、名前やステップの編集にも追従する。
+export function inferTaskJob(task) {
+  const title = jobFromText(taskText(task));
+  if (title) return title;
+  const steps = Array.isArray(task?.steps) ? task.steps.map(taskText).join('\n') : task?.steps;
+  return (typeof steps === 'string' && jobFromText(steps)) ||
+    TASK_ICONS.find(([, pattern]) => pattern.test(task?.icon || ''))?.[0] || 'li';
+}
+
+function jobAssignment(kind, row, assignments, id) {
+  const manual = assignments?.[id];
+  const manualJob = JOBS.has(manual) ? manual : undefined;
+  if (kind !== 'task') return { job: manualJob || TRACKS.get(row.link)?.job || 'li' };
+  const autoJob = inferTaskJob(row);
+  return { job: manualJob || autoJob, autoJob, ...(manualJob ? { manualJob } : {}) };
+}
+
+// 「今日」の絞り込みとジョブ・統計で同じ所属判定を使う。
+export function assignedJob(kind, row, assignments) {
+  return jobAssignment(kind, row, assignments, jobItemId(kind, row.id)).job;
+}
+
 function baseItem(kind, row, assignments) {
   const id = jobItemId(kind, row.id);
-  const fallback = TRACKS.get(row.link)?.job || 'li';
   return {
     id, sourceId: row.id, kind, name: row.name, icon: row.icon,
-    job: JOBS.has(assignments?.[id]) ? assignments[id] : fallback,
+    ...jobAssignment(kind, row, assignments, id),
     createdOn: row.createdOn || '', archived: !!row.archived, archivedOn: row.archivedOn || '',
   };
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as H from '../js/habit-core.mjs';
 import * as T from '../js/todo-core.mjs';
 import * as R from '../js/reading-core.mjs';
-import { jobItemId, jobsModel } from '../js/jobs-model.mjs';
+import { assignedJob, inferTaskJob, jobItemId, jobsModel } from '../js/jobs-model.mjs';
 
 const today = '2026-12-23', mon = '2026-12-21', tue = '2026-12-22';
 const state = ({ habits, todo, log = {}, freezes = {} } = {}) => ({
@@ -12,6 +12,61 @@ const state = ({ habits, todo, log = {}, freezes = {} } = {}) => ({
 });
 const habit = id => jobItemId('habit', id);
 const routine = id => jobItemId('routine', id);
+
+test('unassigned task titles use their objective ahead of language or scheduling words', () => {
+  const titles = {
+    doc: ['英語で症例報告', '学会の抄録提出', '研究計画書', '退院サマリー', '専門医試験の勉強',
+      '症例をＪ－ＯＳＬＥＲに登録', 'J-OSLER', 'JS 入力', 'Conference abstract', 'Medical board exam',
+      '地方会の準備', '教育研修会に申し込む', 'Ｎｅｕｒｏ７５のポスターを印刷', 'JSIM 120 のスライド'],
+    mu: ['サックスレッスンの予約', 'ジャズの採譜', 'Book an alto saxophone lesson', 'Piano rehearsal'],
+    tr: ['ジムの手続き', '水泳の予定', '筋トレの計画', 'SWIMMING', 'Plan workouts'],
+    sc: ['哲学の読書会', '英会話の予約', 'ＴＯＥＩＣ', 'English vocabulary', 'Book club', 'JS の勉強'],
+    li: ['予約する', '家事', '掃除と洗濯', '荷物の受け取り', 'Book a room', 'Node.js', 'Laundry'],
+  };
+  for (const [job, list] of Object.entries(titles)) {
+    for (const title of list) {
+      assert.equal(inferTaskJob({ title }), job, title);
+      assert.equal(assignedJob('task', { id: 'x', name: title }, {}), job, title);
+    }
+  }
+  assert.equal(inferTaskJob({}), 'li');
+});
+
+test('title, step text and icons are used in that order across task formats', () => {
+  assert.equal(inferTaskJob({ name: '読書会', steps: [{ name: 'ジム' }], icon: '🎷' }), 'sc');
+  assert.equal(inferTaskJob({ name: '資料の準備', steps: [{ name: '病歴要約' }], icon: '📚' }), 'doc');
+  assert.equal(inferTaskJob({ title: '準備', steps: '日程を決める\n楽譜を用意' }), 'mu');
+  assert.equal(inferTaskJob({ steps: ['日程確認', 'Find a gym'] }), 'tr');
+  assert.equal(inferTaskJob({ steps: [{ title: '英単語の復習' }] }), 'sc');
+  assert.equal(inferTaskJob({ name: '家事', steps: 'ジム' }), 'li');
+  for (const [icon, expected] of [['🏥', 'doc'], ['🏋️', 'tr'], ['🎤', 'mu'], ['📚', 'sc'], ['📝', 'li']]) {
+    assert.equal(inferTaskJob({ name: '予定確認', icon }), expected);
+  }
+});
+
+test('existing and new tasks share inference; explicit assignments, including life, always win', () => {
+  const name = 'サックス練習';
+  const s = state({ habits: [{ id: 'x', name }], todo: {
+    routines: [{ id: 'x', name }], tasks: [{ id: 'x', name, doneOn: mon }, { id: 'y', name }],
+  } });
+  const id = jobItemId('task', 'x');
+  for (const manual of [undefined, 'invalid', 'doc', 'mu', 'sc', 'tr', 'li']) {
+    const assignments = { [id]: manual };
+    const { items } = jobsModel(s, {}, assignments);
+    const task = items.find(item => item.id === id);
+    const valid = manual && manual !== 'invalid';
+    assert.equal(task.autoJob, 'mu');
+    assert.equal(task.manualJob, valid ? manual : undefined);
+    assert.equal(task.job, valid ? manual : 'mu');
+    assert.equal(task.job, assignedJob('task', s.todo.tasks[0], assignments));
+    assert.equal(items.find(item => item.sourceId === 'y').job, 'mu');
+    assert.ok(items.filter(i => i.kind !== 'task').every(i => i.job === 'li' && !('autoJob' in i)));
+  }
+  s.todo.tasks[0].name = '病棟回診';
+  const updated = jobsModel(s, {}, { [id]: 'li' }).items.find(item => item.id === id);
+  assert.deepEqual([updated.job, updated.autoJob, updated.manualJob], ['li', 'doc', 'li']);
+  assert.equal(assignedJob('task', s.todo.tasks[0], {}), 'doc');
+});
 
 test('Weekly starts without sample completions, tasks or levels', () => {
   const { items, records } = jobsModel(state(), {});

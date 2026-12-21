@@ -57,13 +57,20 @@ function seedRecords() {
   const reward = () => p.evaluate(() => JSON.parse(localStorage.getItem('wt_reward_v1')));
   const balance = async () => p.$eval('#today-view .hb-pill.gold', e => Number(e.textContent.replace(/[^\d]/g, '')));
 
-  // 1) これまでの記録で達成済みのクエストがあると、育成タブに印が付く。今日タブには帯を出さない(画面がずれるため)
+  const jobsTab = p.locator('.tab-btn[data-tab="jobs"]');
+  const openHub = async () => {
+    await jobsTab.click();
+    await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
+    await p.locator('#status-view').waitFor();
+  };
+
+  // 1) これまでの記録で達成済みのクエストがあると、ジョブタブに印が付く。今日タブには帯を出さない(画面がずれるため)
   assert.equal(await p.locator('#today-view .hb-quest').count(), 0);
-  assert.ok(await p.locator('.tab-btn[data-tab="status"]').evaluate(e => e.classList.contains('has-badge')));
+  assert.ok(await jobsTab.evaluate(e => e.classList.contains('has-badge')));
   const gold0 = await balance();
 
-  // 2) 育成タブから掲示板を開く → 受け取れるものが先頭。台所の主 I を受け取る
-  await p.locator('[data-tab="status"]').click();
+  // 2) ジョブの育成画面から掲示板を開く → 受け取れるものが先頭。台所の主 I を受け取る
+  await openHub();
   const openBoard = p.locator('#status-view .btn-primary', { hasText: /報酬を受け取る|掲示板を開く/ });
   const readyN = Number((await openBoard.innerText()).match(/（(\d+)）/)[1]);
   assert.ok(readyN >= 3, `ready quests: ${readyN}`);
@@ -108,8 +115,8 @@ function seedRecords() {
   await p.locator('[data-tab="today"]').click();
   assert.equal(await balance(), gold0 + 50 + 60 + 150);
 
-  // 5) 育成タブ: クエストカードがある。ショップに称号・背景はない
-  await p.locator('[data-tab="status"]').click();
+  // 5) 育成画面にクエストカードがある。ショップに称号・背景はない
+  await openHub();
   await p.waitForSelector('#status-view .qb-row');
   assert.equal(await p.locator('#status-view .hero-title').count(), 0);
   await p.locator('#status-view .btn-primary', { hasText: 'ショップ' }).click();
@@ -126,7 +133,7 @@ function seedRecords() {
     if (await p.locator('#hb-sheet').evaluate(e => e.style.display === 'flex').catch(() => false))
       await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
   }
-  assert.equal(await p.locator('.tab-btn[data-tab="status"]').evaluate(e => e.classList.contains('has-badge')), false);
+  assert.equal(await jobsTab.evaluate(e => e.classList.contains('has-badge')), false);
   await p.locator('[data-tab="today"]').click();
   assert.equal(await p.locator('#today-view .hb-quest').count(), 0);
 
@@ -141,7 +148,7 @@ function seedRecords() {
   for (const width of [320, 375, 430]) {
     await p.setViewportSize({ width, height: 844 });
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `today ${width} overflow`);
-    await p.locator('[data-tab="status"]').click();
+    await openHub();
     await p.locator('#status-view .btn-primary', { hasText: '掲示板を開く' }).click();
     assert.equal(await p.locator('#hb-sheet .modal-box').evaluate(e => e.scrollWidth > e.clientWidth), false, `board ${width} overflow`);
     await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
