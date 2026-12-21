@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v104";
+const CACHE = "weekly-quest-v105";
 const ASSETS = [
   "./tracker.html",
   "./css/private-sync.css",
@@ -74,6 +74,7 @@ const ASSETS = [
   "./js/jobs-stats.mjs",
   "./js/jobs-ui.mjs",
   "./css/jobs.css",
+  "./css/tracker.css",
   "./fonts/outfit.woff2",
   "./fonts/noto.woff",
   "./img/jobs/bg-today.webp",

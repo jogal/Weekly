@@ -58,7 +58,7 @@ function crest(size = 24) {
 }
 
 // 独立したスタイルの中に描画し、入力・保存は tracker.html の操作を呼び出す。
-export async function mountJobs(host, bridge, exit) {
+export async function mountJobs(host, bridge, navigate) {
   const root = host.shadowRoot || host.attachShadow({mode:'open'});
   root.innerHTML = `<link rel="stylesheet" href="./css/jobs.css">
   <div id="case">
@@ -67,9 +67,7 @@ export async function mountJobs(host, bridge, exit) {
       <div id="viewport">
         <nav id="tabs" aria-label="ジョブを選択"></nav>
         <div id="scroller" role="region" aria-label="ジョブ一覧と各ジョブの詳細"></div>
-        <section id="today" class="subpage" aria-label="今日" hidden></section>
         <section id="stats" class="subpage" aria-label="統計" hidden></section>
-        <nav id="tabbar" aria-label="メインメニュー"></nav>
         <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
       <div id="overlay" hidden>
@@ -93,7 +91,7 @@ export async function mountJobs(host, bridge, exit) {
   const app = $('#app');
   const scroller = $('#scroller');
   const tabs = $('#tabs');
-  const todayPage = $('#today');
+  const nav = host.parentElement.querySelector('#tabbar');
   const statsPage = $('#stats');
   const overlay = $('#overlay');
   const dialog = $('#dialog');
@@ -104,7 +102,7 @@ export async function mountJobs(host, bridge, exit) {
     .map(key => `--${key}:${job[key]}`)
     .join(';');
 
-  let items = [], day, selectedDay, noticeTimer;
+  let items = [], day, noticeTimer;
   let current = 1;
   let view = 'jobs';
   let findItem, itemLog, entriesFor, tally, thisWeek, progress, guide,
@@ -134,7 +132,6 @@ export async function mountJobs(host, bridge, exit) {
     })[c]);
   }
   const stamp = key => key.slice(5).replace('-','/');
-  const activeDate = () => view === 'today' ? selectedDay : day;
   function dueLabel(item,key) {
     if (!item.due) return '期限なし';
     const delta = (Date.parse(item.due) - Date.parse(key)) / 86400000;
@@ -165,7 +162,7 @@ export async function mountJobs(host, bridge, exit) {
     const sub = t.steps.length ? `　${n}/${t.steps.length} ステップ` : '';
     return dueLabel(t,key) + sub;
   }
-  function itemRow(item,key,progression,inJob=false) {
+  function itemRow(item,key,progression) {
     const task = item.kind === 'task';
     const habit = item.kind === 'habit';
     const log = itemLog(item,key);
@@ -173,7 +170,7 @@ export async function mountJobs(host, bridge, exit) {
     const label = task ? taskLabel(item,key) : habit ? habitLabel(item,key) :
       `${SLOTS[item.slot]}${item.avoid ? '　やめたいこと' : ''}`;
     const name = escapeText(item.name);
-    const reward = item.avoid ? '' : (habit && inJob ? `Lv ${progression.skills[item.id]}` : `+${item.xp} XP`);
+    const reward = item.avoid ? '' : (habit ? `Lv ${progression.skills[item.id]}` : `+${item.xp} XP`);
     const remaining = task && item.due && !completed ? (Date.parse(item.due) - Date.parse(key))/86400000 : Infinity;
     const state = completed ? 'marked' : log?.rest ? 'resting' : '';
     const quick = task && (item.steps.length || item.doneOn && item.doneOn !== key);
@@ -189,7 +186,7 @@ export async function mountJobs(host, bridge, exit) {
           <span class="entry-title">
             <b>${name}</b>
             <small class="${remaining < 0 ? 'overdue' : remaining <= 3 ? 'soon' : ''}">${escapeText(label)}</small>
-            ${task && inJob ? taskCue(item) : ''}
+            ${task ? taskCue(item) : ''}
           </span>
           <em>${reward}</em>
         </button>
@@ -206,7 +203,7 @@ export async function mountJobs(host, bridge, exit) {
     const blocks = Object.entries(KINDS).map(([kind,label]) => {
       const list = entriesFor(j,kind);
       const past = kind === 'task' ? list.filter(t => t.doneOn && t.doneOn < day) : [];
-      const renderRow = item => itemRow(item,day,p,true);
+      const renderRow = item => itemRow(item,day,p);
       const rows = list.filter(t => !t.doneOn || t.doneOn >= day).map(renderRow).join('') +
         (past.length ? `<details class="past-tasks" ${$('.past-tasks',area)?.open ? 'open' : ''}>
           <summary>完了したタスク　${past.length}件</summary>${past.map(renderRow).join('')}
@@ -227,8 +224,7 @@ export async function mountJobs(host, bridge, exit) {
               ${icon('plus',17)}追加
             </button>
           </header>
-          ${rows || `<button class="nothing" data-add="${j.id}" data-type="${kind}">
-            ${icon('plus',17)}最初の${label}を追加</button>`}
+          ${rows}
         </section>`;
     });
     area.innerHTML = blocks.join('');
@@ -242,29 +238,6 @@ export async function mountJobs(host, bridge, exit) {
         <span class="small-meter"><i style="width:${100*n/item.steps.length}%"></i></span>
         <span class="step-hint">${next ? `次は　${escapeText(next.name)}` : 'すべてのステップを達成。タップして完了'}</span>
       </span>`;
-  }
-
-  function jobSection(j,key) {
-    const summary = tally(key,j);
-    const weekly = entriesFor(j,'habit',key).filter(i => i.freq === 'weekly');
-    const count = summary.total ? `${summary.done} / ${summary.total}` :
-      weekly.length === 1 ? `週 ${thisWeek(weekly[0],key)} / ${weekly[0].weekly}回` :
-      weekly.length ? '週目標' : '';
-    const p = progress(j);
-    return `
-      <header class="group-top">
-        <button class="group-head" data-link="${j.id}" aria-label="${j.name}のジョブへ">
-          ${icon(j.badge,18)} <b>${j.name}</b>
-          <span>${count}</span>${icon('arrow',13)}
-        </button>
-        <button data-create="${j.id}" aria-label="${j.name}に項目を追加">${icon('plus',19)}</button>
-      </header>
-      ${Object.entries(KINDS).map(([kind,label]) => {
-        const list = entriesFor(j,kind,key);
-        if (!list.length) return '';
-        return `<h3 class="section-label">${label}</h3>${list.map(item => itemRow(item,key,p)).join('')}`;
-      }).join('')}
-      ${!Object.keys(KINDS).some(k => entriesFor(j,k,key).length) ? '<p class="day-empty">この日の予定はありません。</p>' : ''}`;
   }
 
   function refreshGrowth(j,card,p) {
@@ -291,6 +264,12 @@ export async function mountJobs(host, bridge, exit) {
       <span class="rank-item ${i === ri ? 'current' : i < ri ? 'past' : ''}">
         <i></i>${j.R[i]}${i === ri ? icon('arrow',12) : ''}
       </span>`).join('');
+  }
+  function hubButton() {
+    return `<button class="hub" data-hub>
+      ${crest(19)}<span>総合育成・ショップ</span>
+      <small></small>${icon('arrow',15)}
+    </button>`;
   }
   function jobDetail(j) {
     return `
@@ -322,9 +301,9 @@ export async function mountJobs(host, bridge, exit) {
             `<button data-growth="${j.id}" data-stat="${k}">
               ${label}<b>${value}</b>${icon(glyph,23)}<span><i></i></span>
             </button>`).join('')}</div>
+          ${hubButton()}
           <div class="skills"></div>
           <footer class="record-footer">
-            <button data-manage="${j.id}">${icon('list',17)}ジョブの割り当て</button>
             <button data-top="${j.id}">上に戻る${icon('arrow',15)}</button>
           </footer>
         </div>
@@ -360,6 +339,7 @@ export async function mountJobs(host, bridge, exit) {
           <div><span class="eyebrow">ALL JOBS</span><h1>ぜんぶ</h1></div>
           <button class="mode" data-manage="all">割り当て ${icon('list',16)}</button><div class="sum"><small>合計レベル</small><b id="total-lv"></b></div>
         </header>
+        ${hubButton()}
         <div class="job-list">
           ${JOBS.map(j => `
             <button class="job-link" data-link="${j.id}" style="${theme(j)}">
@@ -376,7 +356,6 @@ export async function mountJobs(host, bridge, exit) {
   }
 
   function refreshSummary() {
-    if (view === 'today') renderDay();
     $('#total-lv').textContent = JOBS.reduce((s,j) => s + progress(j).lv,0);
     if (view === 'stats') renderStats();
   }
@@ -390,6 +369,7 @@ export async function mountJobs(host, bridge, exit) {
   function showDialog(j, contents, mode) {
     if (overlay.hidden) lastFocus = root.activeElement;
     $('#notice').classList.remove('show');
+    nav.inert = true;
     $('#viewport').inert = true;
     $$('.arrow').forEach(b => b.inert = true);
     overlay.style.cssText = theme(j);
@@ -402,12 +382,13 @@ export async function mountJobs(host, bridge, exit) {
   }
   function dismiss() {
     overlay.hidden = true;
+    nav.inert = false;
     $('#viewport').inert = false;
     $$('.arrow').forEach(b => b.inert = false);
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
     else if (lastFocus?.dataset.open || lastFocus?.dataset.mark) {
       const key = lastFocus.dataset.open || lastFocus.dataset.mark;
-      const wrap = view === 'today' ? todayPage : scroller;
+      const wrap = scroller;
       $(`[data-open="${key}"]`,wrap)?.focus({preventScroll:true});
     }
     else if (view === 'stats') $('[data-scope-picker]',statsPage)?.focus({preventScroll:true});
@@ -438,96 +419,6 @@ export async function mountJobs(host, bridge, exit) {
       <button class="action" data-dismiss>${preview ? 'プレビューを閉じる' : '続ける'}</button>`, 'promotion');
   }
 
-  function todayContent() {
-    return `
-      <header class="page-title">
-        <div><span class="eyebrow">TODAY</span><h1 aria-live="polite">今日</h1></div>
-        <button class="mode" data-original="today">通常の今日${icon('arrow',14)}</button>
-      </header>
-      <div class="day-nav" role="group" aria-label="日付の移動">
-        <button data-week-shift="-7" aria-label="7日前へ">${icon('arrow',17)}</button>
-        <label class="day-picker">
-          ${icon('calendar',16)}<span aria-hidden="true"></span>
-          <input type="date" aria-label="記録する日付を選ぶ" required>
-        </label>
-        <button data-day-home hidden>今日へ</button>
-        <button data-week-shift="7" aria-label="7日後へ">${icon('arrow',17)}</button>
-      </div>
-      <div class="days" role="group" aria-label="7日間の記録">
-        ${Array.from({length:7}, () => '<button data-day><small></small><b></b><i></i></button>').join('')}
-      </div>
-      <div class="daily-total">
-        <div><b id="complete"></b><span id="amount"></span></div>
-        <span id="reward"></span>
-        <div class="small-meter"><i></i></div>
-      </div>
-      ${JOBS.map(j => `
-        <section class="group daily-group" data-group="${j.id}" style="${theme(j)}"></section>`).join('')}
-      <p class="storage">週の目標は月曜日から日曜日までの達成回数です。</p>
-  `;
-  }
-
-  // 今日を右端に7日ずつ区切る。同じ列で日付を選んでも位置が動かない。
-  function dayStripEnd(key) {
-    return shiftDate(key,(weekdayOf(day) - weekdayOf(key) + 7) % 7);
-  }
-  function refreshDays() {
-    const end = dayStripEnd(selectedDay);
-    const start = shiftDate(end,-6);
-    const from = start.replaceAll('-','.');
-    const to = end.slice(start.slice(0,4) === end.slice(0,4) ? 5 : 0).replaceAll('-','.');
-    const picker = $('.day-picker input',todayPage);
-    picker.max = day;
-    picker.value = selectedDay;
-    $('.day-picker span',todayPage).textContent = `${from} – ${to}`;
-    $('[data-week-shift="7"]',todayPage).disabled = end === day;
-    $('[data-day-home]',todayPage).hidden = selectedDay === day;
-    $('#today .eyebrow').textContent = selectedDay === day ? 'TODAY' : 'HISTORY　' + selectedDay.slice(0,4);
-    $$('#today .days button').forEach((b,i) => {
-      const key = shiftDate(start,i);
-      const d = new Date(key + 'T12:00:00');
-      const {done:n,total,xp,steps} = tally(key);
-      const stamp = `${d.getMonth()+1}月${d.getDate()}日`;
-      const label = weekday[d.getDay()];
-      const selected = key === selectedDay;
-      b.dataset.day = key;
-      b.setAttribute('aria-pressed',selected);
-      b.setAttribute('aria-label',`${d.getFullYear()}年${stamp} ${label}曜日 ${n}件達成`);
-      $('small',b).textContent = key === day ? '今日' : label;
-      $('b',b).textContent = d.getDate();
-      $('i',b).style.opacity = n || steps ? 1 : 0;
-      if (selected) {
-        $('#today h1').textContent = key === day ? '今日' : stamp;
-        $('#amount').textContent = ` / ${total} 件達成`;
-        $('#complete').textContent = n;
-        $('#reward').textContent = `+${xp} XP`;
-        $('.daily-total i').style.width = `${total ? 100 * n / total : 0}%`;
-      }
-    });
-  }
-  function renderDay() {
-    for (const j of JOBS) {
-      $(`[data-group="${j.id}"]`,todayPage).innerHTML = jobSection(j,selectedDay);
-    }
-    refreshDays();
-  }
-  function selectDay(key) {
-    if (!validDate(key,day)) return;
-    selectedDay = key;
-    renderDay();
-  }
-  todayPage.addEventListener('change', e => {
-    if (!e.target.matches('.day-picker input')) return;
-    selectDay(e.target.value);
-    e.target.value = selectedDay;
-  });
-  todayPage.addEventListener('click', e => {
-    const b = e.target.closest('[data-week-shift], [data-day-home]');
-    if (!b) return;
-    selectDay(b.hasAttribute('data-day-home') ? day : shiftDate(selectedDay,Number(b.dataset.weekShift)));
-    if (b.hidden || b.disabled) $('.days [aria-pressed="true"]',todayPage).focus({preventScroll:true});
-  });
-
   // 期間と絞り込みは閲覧中のみ保持する。
   const periodNames = {week:'週',month:'月',year:'年'};
   const chartNames = {rate:'達成率',xp:'XP',minutes:'時間'};
@@ -548,7 +439,7 @@ export async function mountJobs(host, bridge, exit) {
     return `
       <header class="page-title">
         <div><span class="eyebrow">STATISTICS</span><h1>統計</h1></div>
-        <button class="mode" data-original="stats">通常の統計${arrow}</button>
+        <button class="mode" data-stat-guide>集計方法 ${icon("list",16)}</button>
       </header>
       <div class="stat-controls">
         ${statSwitch(periodNames,'period',r.period,'集計期間')}
@@ -607,7 +498,7 @@ export async function mountJobs(host, bridge, exit) {
       <div class="stat-foot"><span>${c.chosen?.freq==='weekly' ?
         `週${c.chosen.weekly}回目標　${m.due ? m.due+'週中 '+m.ok+'週成功':'判定待ち'}` :
         m.due ? `判定済み ${round(m.due)}件中 ${round(m.ok)}件成功` : '判定済みの目標はありません'}</span>
-        <button data-stat-guide aria-haspopup="dialog">集計方法 ${icon('arrow',12)}</button></div>`;
+      </div>`;
   }
   // 達成した習慣は対応色の円弧で、個別の途中記録は目標までの割合で描く。
   function ringPaint(d) {
@@ -858,11 +749,11 @@ export async function mountJobs(host, bridge, exit) {
           <button data-period="year">年間へ ${arrow}</button></div>
         ${statYear(c,r.last)}
       </section>`}
+      <div id="job-extras"></div>
       <div class="record-tools">
         <button data-stat-top>上に戻る ${icon('arrow',14)}</button>
-        <button data-original="stats">${icon('graph',17)}通常の統計</button>
-      </div>
-      <p class="storage">ジョブXPは「育成」の経験値とは別に、記録から計算します。</p>`;
+      </div>`;
+    bridge.renderJobExtras($('#job-extras',statsPage),c,r);
   }
   function onStatButton(b) {
     const d=b.dataset;
@@ -934,23 +825,8 @@ export async function mountJobs(host, bridge, exit) {
     page.scrollTo({top:0,behavior:motion.matches ? 'auto' : 'smooth'});
   }
 
-  function showChooser(j) {
-    const desc = { task:'期限・ステップ・完了時のゴールド', habit:'目標の回数・時間・頻度', routine:'毎日やること' };
-    const glyph = {task:'flag',habit:'repeat',routine:'sun'};
-    showDialog(j,`
-      <div class="eyebrow">JOB ${j.no}</div>
-      <h2 id="dialog-title">${j.name}に追加</h2>
-      <div class="type-choices">${Object.entries(KINDS).map(([key,label]) => `
-        <button data-add="${j.id}" data-type="${key}">
-          ${icon(glyph[key],21)}<span>${label}<small>${desc[key]}</small></span>${icon('arrow',16)}
-        </button>`).join('')}
-        <button data-add="${j.id}" data-type="routine" data-avoid>
-          ${icon('close',21)}<span>やめたいこと<small>やってしまった日だけ記録</small></span>${icon('arrow',16)}
-        </button></div>`, 'entry-panel');
-  }
-
   function showTask(t) {
-    const key = activeDate();
+    const key = day;
     const j = jobById(t.job);
     const n = t.steps.filter(s => s.doneOn && s.doneOn <= key).length;
     const all = t.steps.length;
@@ -1000,21 +876,35 @@ export async function mountJobs(host, bridge, exit) {
   }
 
   // 所属の変更では Weekly 本体の項目や履歴は書き換えない。
+  function assignmentValue(item) {
+    return item.kind === 'task' ? item.manualJob || 'auto' : item.job;
+  }
   function showAssignments(j) {
+    const field = i => {
+      const value = assignmentValue(i);
+      const auto = i.kind === 'task' ?
+        `<option value="auto" ${value==='auto'?'selected':''}>自動（${jobById(i.autoJob).name}）</option>` : '';
+      return `<label>
+        <span>${escapeText(i.name)}</span>
+        <select data-owner="${i.id}">
+          ${auto}
+          ${JOBS.map(job => `<option value="${job.id}" ${value===job.id?'selected':''}>${job.name}</option>`).join('')}
+        </select>
+      </label>`;
+    };
     const groups = Object.entries(KINDS).map(([kind,label]) => {
       const rows = items.filter(i => i.kind === kind && !i.archived);
       if (!rows.length) return '';
-      return `<h3>${label}</h3>${rows.map(i => `
-        <label>
-          <span>${escapeText(i.name)}</span>
-          <select data-owner="${i.id}">
-            ${JOBS.map(job => `<option value="${job.id}" ${i.job===job.id?'selected':''}>${job.name}</option>`).join('')}
-          </select>
-        </label>`).join('')}`;
+      const done = rows.filter(i => i.doneOn);
+      const active = rows.filter(i => !i.doneOn);
+      return `<h3>${label}</h3>${active.map(field).join('')}
+        ${done.length ? `<details><summary>完了したタスク（${done.length}）</summary>
+          ${done.map(field).join('')}</details>` : ''}`;
     }).join('');
     showDialog(j, `
       <div class="eyebrow">JOBS</div><h2 id="dialog-title">ジョブの割り当て</h2>
-      <p>所属を変更すると、過去の記録も新しいジョブに集計されます。育成の経験値とゴールドは変わりません。</p>
+      <p>タスクは名前・ステップ・アイコンから自動で振り分けます。ジョブを選ぶと所属を固定できます。</p>
+      <p>所属を変えると過去の記録も移ります。総合育成の経験値とゴールドは変わりません。</p>
       ${groups || '<p>タスクや習慣を追加すると、ここで所属を変更できます。</p>'}
       <button class="action" data-confirm-jobs>${groups?'保存':'閉じる'}</button>`,'assignments');
   }
@@ -1023,21 +913,22 @@ export async function mountJobs(host, bridge, exit) {
     if ('confirmJobs' in d) {
       for (const sel of $$('select[data-owner]',dialog)) {
         const i = findItem(sel.dataset.owner);
-        if (i && i.job !== sel.value) bridge.act({action:'assign', kind:i.kind, id:i.sourceId, job:sel.value});
+        if (!i) continue;
+        if (assignmentValue(i) !== sel.value) bridge.act({action:'assign', kind:i.kind, id:i.sourceId, job:sel.value});
       }
       dismiss();
       return true;
     }
     if (d.manage) showAssignments(jobById(d.manage) || GENERAL);
     else if (d.top) toJobTop(pages[current]);
-    else if (d.create) showChooser(jobById(d.create));
+    else if ('hub' in d) navigate('hub');
     else if (d.add) {
       if (!overlay.hidden) dismiss();
-      bridge.act({action:'add', kind:d.type, job:d.add, day:activeDate(), avoid:'avoid' in d});
+      bridge.act({action:'add', kind:d.type, job:d.add, day:day, avoid:'avoid' in d});
     } else {
       const item = findItem(d.open || d.mark || d.edit || d.task || d.finish);
       if (!item) return false;
-      const info = {kind:item.kind, id:item.sourceId, day:activeDate()};
+      const info = {kind:item.kind, id:item.sourceId, day:day};
       if (d.open && item.kind === 'task') showTask(item);
       else if (d.task) {
         const part = item.steps[Number(d.sub)];
@@ -1056,9 +947,10 @@ export async function mountJobs(host, bridge, exit) {
     const next = bridge.state();
     const oldItems = items;
     const prior = progress;
-    const previousDay = day;
     ({items, today:day} = next);
-    if (!selectedDay || selectedDay === previousDay || selectedDay > day) selectedDay = day;
+    for (const label of $$('.hub small')) {
+      label.textContent = (next.ready ? `報酬 ${next.ready}件　` : '') + round(next.gold) + ' G';
+    }
     readStats(next);
     refreshAll();
     if (dialog.dataset.task && !overlay.hidden) {
@@ -1081,14 +973,16 @@ export async function mountJobs(host, bridge, exit) {
       if (now.lv > before.lv) return notify(`${j.name}　Lv.${now.lv} にレベルアップ！`);
     }
   }
-  function open(next, focusDay) {
+  function open(next, jobId) {
+    const same = next === view && !host.hidden;
     host.hidden = false;
     measuredWidth = 0;
+    // 初回表示とタブ切り替えのどちらでも、選択した画面を一度だけ描画する。
+    const target = jobId ? WORLDS.findIndex(j => j.id === jobId) : current;
+    view = next;
     sync();
-    selectView(next);
-    if (next === 'today' && focusDay) selectDay(focusDay);
-    measure();
-    bottomButtons.find(b => b.dataset.view === view)?.focus({preventScroll:true});
+    selectView(next, target);
+    if (same && !jobId) toJobTop(next === 'jobs' ? pages[current] : statsPage);
   }
   function close() {
     if (!overlay.hidden) dismiss();
@@ -1099,21 +993,16 @@ export async function mountJobs(host, bridge, exit) {
   }
 
   // スワイプはブラウザが処理する。scrollLeft から演出だけを計算する。
-  const views = [['today','今日','calendar'],['jobs','ジョブ','compass'],['status','育成','star'],['stats','統計','graph']];
   $('#worlds').innerHTML = WORLDS.map((j,i) => `
     <div class="world" data-id="${j.id}" style="${theme(j)}">
       <img src="${imageURL(j.bg)}" fetchpriority="${i === 1 ? 'high' : 'auto'}" alt="">
     </div>`).join('');
   scroller.innerHTML = overviewPage() + JOBS.map(jobDetail).join('');
-  todayPage.innerHTML = todayContent();
   tabs.innerHTML = '<i id="tab-marker"></i>' + WORLDS.map((j,i) =>
     `<button data-index="${i}">${j.name}</button>`).join('');
-  $('#tabbar').innerHTML = views.map(([key,label,glyph]) =>
-    `<button data-view="${key}">${icon(glyph,23)}${label}</button>`).join('');
   $('#prev').innerHTML = $('#next').innerHTML = icon('arrow',22);
   const topButtons = $$('button',tabs);
   const marker = $('#tab-marker');
-  const bottomButtons = $$('#tabbar button');
   const worldEls = $$('.world');
   const pages = $$('.page',scroller);
   const layers = pages.map(page => ({
@@ -1162,8 +1051,12 @@ export async function mountJobs(host, bridge, exit) {
       }
     });
     for (const key of ['base','a','spot','p1','p2']) {
-      app.style.setProperty('--' + key, blend(WORLDS[a][key], WORLDS[b][key], mix));
+      const color = blend(WORLDS[a][key], WORLDS[b][key], mix);
+      app.style.setProperty('--' + key, color);
+      if (key === 'base') host.parentElement.style.setProperty('--job-base',color);
+      if (key === 'a') host.parentElement.style.setProperty('--job-accent',color);
     }
+    if (view !== 'jobs' || !tabMetrics.length) return;
     const left = tabMetrics[a];
     const right = tabMetrics[b];
     marker.style.opacity = 1 - .54 * Math.sin(mix * Math.PI);
@@ -1214,35 +1107,22 @@ export async function mountJobs(host, bridge, exit) {
     scroller.scrollTo({ left: target * scroller.clientWidth, behavior: snap ? 'auto' : 'smooth' });
     if (snap) onScroll();
   }
-  function selectView(next, target = current) {
-    const returning = view !== 'jobs' || !tabMetrics.length;
-    if (next === 'today') {
-      if (selectedDay !== day) selectDay(day);
-      todayPage.scrollTop = 0;
-    }
-    if (next === 'stats') statsPage.scrollTop = 0;
-    view = next;
+  function selectView(next, target) {
     const jobs = next === 'jobs';
-    app.dataset.view = view;
+    app.dataset.view = next;
     tabs.hidden = !jobs;
-    // 保持したまま非表示にして、別のタブから戻ったときの幅を確保する。
     scroller.style.visibility = jobs ? 'visible' : 'hidden';
     scroller.inert = !jobs;
-    todayPage.hidden = next !== 'today';
-    statsPage.hidden = next !== 'stats';
+    statsPage.hidden = jobs;
     $$('.arrow').forEach(b => b.hidden = !jobs);
-    bottomButtons.forEach(b => active(b,b.dataset.view === next));
     $('#notice').classList.remove('show');
-    if (returning) {
-      measuredWidth = 0;
-      measure();
-    }
+    requested = null;
     if (jobs) {
-      go(target,returning);
+      current = Math.max(0,target);
+      measure();
     } else {
-      requested = null;
+      statsPage.scrollTop = 0;
       paintWorld(0);
-      refreshSummary();
     }
   }
   function step(delta) {
@@ -1274,27 +1154,17 @@ export async function mountJobs(host, bridge, exit) {
       showGrowth(jobById(data.growth), Number(data.stat));
     } else if (handleEntryClick(b)) {
       return;
-    } else if (data.day) {
-      selectDay(data.day);
     } else if (data.log) {
       if (!overlay.hidden) dismiss();
-      selectView('today');
-      selectDay(data.log);
-      $(`[data-day="${data.log}"]`,todayPage)?.focus({preventScroll:true});
-    } else if (data.original) {
-      exit(data.original,selectedDay);
+      navigate('today',data.log,report.c.job?.id);
     } else if (data.preview) {
       const j = jobById(data.preview);
       showPromotion(j, j.unlock, true);
     } else if (data.rank) {
       showRanks(jobById(data.rank));
-    } else if (data.view === 'status') {
-      exit('status');
-    } else if (data.view) {
-      if (view === 'jobs' && data.view === 'jobs') toJobTop(pages[current]);
-      else selectView(data.view);
     } else if (data.link) {
-      selectView('jobs', WORLDS.findIndex(j => j.id === data.link));
+      if (view === 'jobs') go(WORLDS.findIndex(j => j.id === data.link));
+      else navigate('jobs',null,data.link);
     } else if (data.index !== undefined) {
       const i = Number(data.index);
       if (i === current && pages[i].scrollTop > 0) toJobTop(pages[i]);
@@ -1311,13 +1181,13 @@ export async function mountJobs(host, bridge, exit) {
       if (e.key === 'Escape') dismiss();
       if (e.key === 'Tab') {
         e.preventDefault();
-        const list = $$('button, input, select',dialog).filter(el => !el.disabled && el.getClientRects().length);
+        const list = $$('button, input, select, summary',dialog).filter(el => !el.disabled && el.getClientRects().length);
         const i = list.indexOf(root.activeElement);
         list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
       }
       return;
     }
-    if (e.key === 'Escape') return exit('today',day);
+    if (e.key === 'Escape') return navigate('today');
     if (view !== 'jobs' || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();

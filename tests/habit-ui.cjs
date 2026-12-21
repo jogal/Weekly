@@ -53,7 +53,7 @@ function seedRecords() {
   // 1) 起動すると今日タブ。5トラック連動の初期習慣と読書・はじめてボーナス100G。予定・記録タブはない
   assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'today');
   assert.equal(await p.locator('#today-view .hb-card').count(), 6);
-  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'status', 'stats']);
+  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'stats']);
   assert.equal(await p.locator('#gcal-open').count(), 0);
   assert.equal(await balance(), 100);
   assert.match(await p.locator('.hb-card', { hasText: '専門医勉強' }).innerText(), /6日/);
@@ -158,8 +158,9 @@ function seedRecords() {
   }
   await p.setViewportSize({ width: 390, height: 844 });
 
-  // 8) 育成タブ: ゴールドカード → ショップで護符を購入
-  await p.locator('[data-tab="status"]').click();
+  // 8) ジョブ内で総合育成を開き、ショップで護符を購入
+  await p.locator('[data-tab="jobs"]').click();
+  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
   await p.waitForSelector('.rw-gold');
   assert.match(await p.locator('.rw-gold').innerText(), /186/);
   await p.locator('#status-view .btn-primary', { hasText: 'ショップ' }).click();
@@ -178,66 +179,82 @@ function seedRecords() {
   await p.waitForFunction(() => document.querySelector('#status-view .hero-sprite')?.naturalWidth > 0);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-growth.png') });
 
-  // 9) 統計タブ: 習慣の達成度。予定に入れていない記録も達成回数に入る
+  // 9) 統計では各習慣を週一覧に1回だけ表示し、展開すると8週分の明細を表示する
   await p.locator('[data-tab="stats"]').click();
-  // 習慣ごとのカード(日課と同じ見た目)。8週のカレンダーで、達成した日は習慣の色
-  await p.waitForSelector('.hs-cal');
-  assert.ok(await p.locator('.hs-cal', { hasText: 'ストレッチ' }).count() === 1);
-  const studyCal = p.locator('.hs-cal', { hasText: '専門医勉強' });
-  assert.equal(await studyCal.locator('.td-rcal-wk').count(), 9, 'header + 8 weeks');
-  assert.ok(await studyCal.locator('.td-rcal-day.done').count() >= 1);
-  assert.match(await studyCal.locator('.td-rcal-sub').innerText(), /🔥\d+日連続|連続なし/);
-  assert.notEqual(await studyCal.locator('.td-rcal-day.done i').first().evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
-  assert.ok(await studyCal.locator('.td-rcal-day.done.j').count() >= 1, 'consecutive days are joined');
-  const medicineCount = await p.locator('.stats-card').filter({ hasText: '専門医勉強' }).filter({ hasText: '合計' }).innerText();
-  assert.match(medicineCount, /7回/);
-  if (shots) { await p.locator('.hs-cal').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats.png') }); }
+  const stats = p.locator('#weekly-jobs #stats');
+  const changePeriod = period => stats.locator(`.stat-controls [data-period="${period}"]`).click();
+  const selectScope = async id => {
+    await stats.locator('[data-scope-picker]').click();
+    await p.locator(`.stat-choices [data-scope="${id}"]`).click();
+  };
+  const study = stats.locator('[data-track="habit-h_medicine"]');
+  await study.waitFor();
+  assert.equal(await stats.locator('.item-track', { hasText: 'ストレッチ' }).count(), 1);
+  assert.equal(await stats.locator('.item-track', { hasText: '専門医勉強' }).count(), 1);
+  assert.equal(await study.locator('.track-body').isVisible(), false);
+  await study.locator('summary').click();
+  await study.locator('.history-table').waitFor();
+  assert.equal(await study.locator('.history-table .day-matrix').count(), 8);
+  assert.match(await study.locator('.track-scores').innerText(), /連続 7日[\s\S]*期間最長 7日/);
+  assert.equal(await study.locator('summary .done').count(), 7);
+  assert.equal(await study.locator('summary .done.join').count(), 6);
+  assert.notEqual(await study.locator('summary .done i').first().evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
+  if (shots) { await study.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats.png') }); }
+  await stats.locator('[data-extra="activity"] > summary').click();
+  const medicineCount = await stats.locator('.activity-breakdown > div', { hasText: '専門医勉強' }).innerText();
+  assert.match(medicineCount, /7回[\s\S]*180分/);
+  assert.doesNotMatch(await stats.innerText(), /平均評価/);
 
-  assert.equal(await p.locator('#stats-view').innerText().then(t => t.includes('平均評価')), false);
+  // 10) すべての習慣・ジョブ・個別習慣の絞り込み。10/13は専門医の勉強と胸の筋トレを実施
+  assert.equal(await stats.locator('[data-scope-picker] span').innerText(), 'すべての習慣');
+  assert.equal(await stats.locator('.stat-calendar > :not(small)').count(), 35, 'Oct 2026 = 5 weeks');
+  const tuesday = stats.locator('.stat-calendar [data-inspect="2026-10-13"]');
+  assert.match(await tuesday.getAttribute('aria-label'), /途中 2\/5件/);
+  assert.match(await tuesday.locator('span').getAttribute('style'), /conic-gradient/);
+  assert.match(await stats.locator('.score-block').innerText(), /いまの連続[\s\S]*期間最長[\s\S]*完了数[\s\S]*成功率/);
+  assert.match(await stats.locator('.chart .stat-title').innerText(), /活動 7日/);
+  assert.equal(await stats.locator('.stat-year .heat-grid button').count(), 365);
+  await selectScope('job:doc');
+  assert.equal(await stats.locator('[data-scope-picker] span').innerText(), '医師の習慣');
+  assert.equal(await stats.locator('.item-track').count(), 1);
+  await selectScope('item:habit-h_medicine');
+  assert.equal(await stats.locator('[data-scope-picker] span').innerText(), '専門医勉強');
+  assert.equal(await stats.locator('.stat-calendar .done.join').count(), 6);
+  assert.equal(await stats.locator('.score-block b').first().innerText(), '7日');
+  await tuesday.click();
+  assert.equal(await p.locator('.stat-log h2').innerText(), '10/13（火）');
+  assert.match(await p.locator('.stat-log .log-lines').innerText(), /専門医勉強\s*達成/);
+  await p.locator('.stat-log [data-dismiss]').click();
+  if (shots) { await stats.locator('[data-scope-picker]').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-top.png') }); }
+  await selectScope('all');
 
-  // 10) 統計の上の部分: 習慣の選択・丸カレンダー・記録・1週間・1年のドット・達成率
-  assert.equal(await p.locator('.so-pick-v').innerText(), 'すべての習慣 ›');
-  assert.equal(await p.locator('.so-cal .so-d').count(), 35, 'Oct 2026 = 5 weeks from Monday 9/28');
-  // すべての習慣: 今日タブと同じ色分けリング。10/13は専門医(+筋トレ胸)ができた日
-  assert.ok(await p.locator('.so-d.seg[data-key="2026-10-13"] .so-dot svg circle.seg-on').count() >= 1);
-  assert.match(await p.locator('.so-rec-card').innerText(), /いまの連続[\s\S]*最長連続[\s\S]*完了数[\s\S]*成功率/);
-  assert.match(await p.locator('.so-rec-card .so-note').innerText(), /この期間の記録 \d+件 ・ 活動 \d+日/);
-  assert.equal(await p.locator('.so-wk .so-wk-n', { hasText: '専門医勉強' }).count(), 1);
-  assert.equal(await p.locator('.so-yr-g i:not(.pad)').count(), 365);
-  // 1つの習慣を選ぶと、カレンダーと記録がその習慣だけになる。専門医は10/12〜18の7日連続
-  const studyId = await p.locator('.so-pick select option', { hasText: '専門医勉強' }).getAttribute('value');
-  await p.selectOption('.so-pick select', studyId);
-  assert.equal(await p.locator('.so-pick-v').innerText(), '専門医勉強 ›');
-  for (const d of ['13', '14', '15', '16', '17', '18']) assert.match(await p.locator(`.so-d[data-key="2026-10-${d}"]`).getAttribute('class'), /done jl/);
-  assert.match(await p.locator('.so-rec').nth(0).innerText(), /7日/);
-  await p.locator('.so-d[data-key="2026-10-13"]').click();
-  assert.match(await p.locator('.so-cal-card .so-info').innerText(), /10\/13\(火\) 🧠専門医勉強：達成/);
-  if (shots) { await p.locator('.so-pick').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-top.png') }); }
-  await p.selectOption('.so-pick select', 'all');
-  // 達成率の棒: 週間=日ごと、月間=週ごと。棒をタップすると件数と時間
-  await p.locator('.mode-toggle button', { hasText: '週間' }).click();
-  assert.equal(await p.locator('.period-label').innerText(), '10/12 〜 10/18');
-  assert.equal(await p.locator('.so-bar').count(), 7);
-  await p.locator('.so-bar').nth(1).click();
-  assert.match(await p.locator('.so-prog .so-info').innerText(), /10\/13\(火\) .*記録 2件 ・ 30分/);
-  assert.equal(await p.locator('.period-nav button').last().isDisabled(), true);
-  await p.locator('.period-nav button').first().click();
-  assert.equal(await p.locator('.period-label').innerText(), '10/5 〜 10/11');
-  await p.locator('.mode-toggle button', { hasText: '月間' }).click();
-  assert.match(await p.locator('.section-label', { hasText: '達成率' }).innerText(), /週ごと/);
-  assert.equal(await p.locator('.so-bar').count(), 5);
-  await p.locator('.so-bar', { hasText: '10/12〜' }).click();
-  assert.match(await p.locator('.so-prog .so-info').innerText(), /活動 7日/);
-  if (shots) { await p.locator('.so-prog').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-trend.png') }); }
-  // 年間: 習慣ごとのカードも1年ぶんのヒートマップ(2026年は木曜はじまり → 空き3つ)
-  await p.locator('.mode-toggle button', { hasText: '年間' }).click();
-  const yStudy = p.locator('.hs-cal.td-ryear', { hasText: '専門医勉強' });
-  assert.equal(await yStudy.locator('.hm-ycell').count(), 3 + 365);
-  assert.ok(await yStudy.locator('.hm-ycell.done').count() >= 1);
-  if (shots) { await yStudy.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-year.png') }); }
-  await p.locator('.mode-toggle button', { hasText: '月間' }).click();
-  await p.locator('.so-d[data-key="2026-10-14"]').click();
-  await p.locator('.so-cal-card .so-jump').click();
+  // 週は日別、月は週別、年は月別で集計。選んだ区間の達成数と時間も確認
+  await changePeriod('week');
+  assert.match(await stats.locator('.period-line h2').innerText(), /10\/12 〜 10\/18/);
+  const bars = stats.locator('.stat-bars [data-bucket]');
+  assert.equal(await bars.count(), 7);
+  await bars.nth(1).click();
+  assert.match(await stats.locator('.bar-detail').innerText(), /10\/13（火）[\s\S]*2件達成\s+30分/);
+  assert.equal(await stats.locator('[data-shift="1"]').isDisabled(), true);
+  await stats.locator('[data-shift="-1"]').click();
+  assert.match(await stats.locator('.period-line h2').innerText(), /10\/5 〜 10\/11/);
+  await changePeriod('month');
+  assert.equal(await stats.locator('.graph-panel h2').innerText(), '週ごとの推移');
+  assert.equal(await bars.count(), 5);
+  await bars.filter({ hasText: '10/12' }).click();
+  assert.match(await stats.locator('.bar-detail').innerText(), /13件達成/);
+  if (shots) { await stats.locator('.graph-panel').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-trend.png') }); }
+  await changePeriod('year');
+  assert.equal(await bars.count(), 12);
+  await study.locator('summary').click();
+  await study.locator('.heat-grid').first().waitFor();
+  assert.equal(await study.locator('.heat-grid button').count(), 365);
+  assert.equal(await study.locator('.heat-grid .done').count(), 7);
+  if (shots) { await study.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats-year.png') }); }
+  await changePeriod('month');
+  await stats.locator('.stat-calendar [data-inspect="2026-10-14"]').click();
+  await p.locator('.stat-log [data-log="2026-10-14"]').click();
+  await p.waitForSelector('#today-view .hb-top');
   assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'today');
   assert.equal(await p.locator('.hb-top h1').innerText(), '10/14(水)');
 
@@ -261,7 +278,8 @@ function seedRecords() {
   assert.deepEqual(cleaned.purchases.map(x => x.item), ['shield']);
   assert.equal('owned' in cleaned, false);
   assert.equal('equipped' in cleaned, false);
-  await p.locator('[data-tab="status"]').click();
+  await p.locator('[data-tab="jobs"]').click();
+  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
   await p.waitForSelector('.rw-gold');
   assert.equal(await p.locator('#status-view .hero-title').count(), 0);
 

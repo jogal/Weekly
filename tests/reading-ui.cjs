@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
   const balance = async () => p.$eval('#today-view .hb-pill.gold', e => Number(e.textContent.replace(/[^\d]/g, '')));
 
   // 1) タブは増えない。ヘッダーの GYM の隣に本棚。今日タブに読書の欄
-  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'status', 'stats']);
+  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'stats']);
   assert.deepEqual(await p.locator('#app-title .mini-btn').evaluateAll(b => b.map(x => x.getAttribute('aria-label'))), ['GYM', '本棚', 'Neuro Learn', '設定']);
   // 1週間前から使っている状態にする(ゴールドは使いはじめた日から数える)
   await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('wt_reward_v1')); r.startedOn = '2026-10-11'; localStorage.setItem('wt_reward_v1', JSON.stringify(r)); });
@@ -113,20 +113,25 @@ const server = http.createServer((req, res) => {
   await p.reload(); await p.waitForSelector('#rd-today');
   assert.equal(await balance(), g0 + 300, 'gold survives reload');
   // 読書のクエスト「本の虫 I」(1冊読了)が受け取れる
-  assert.ok(await p.locator('.tab-btn[data-tab="status"]').evaluate(e => e.classList.contains('has-badge')), 'quest badge');
+  assert.ok(await p.locator('.tab-btn[data-tab="jobs"]').evaluate(e => e.classList.contains('has-badge')), 'quest badge');
 
   // 7) 統計: 月・年の読書まとめ
   await p.locator('[data-tab="stats"]').click();
-  await p.waitForSelector('#rd-stats');
-  assert.match(await p.locator('#rd-stats').innerText(), /1\s*読了[\s\S]*400\s*ページ[\s\S]*2\s*読んだ日/);
-  assert.match(await p.locator('#rd-stats').innerText(), /神経診断学を学ぶ人のために/);
-  await p.locator('.mode-toggle button', { hasText: '年間' }).click();
-  await p.waitForSelector('#rd-stats .rd-months');
-  assert.equal(await p.locator('#rd-stats .rd-month-n').nth(9).innerText(), '1');
-  await p.locator('#rd-stats').scrollIntoViewIfNeeded(); await shot('reading-stats-year.png');
-  await p.locator('.mode-toggle button', { hasText: '週間' }).click();
-  await p.locator('.period-nav button').first().click();
-  assert.match(await p.locator('#rd-stats').innerText(), /0\s*読了[\s\S]*0\s*ページ/, 'previous week has nothing');
+  const stats = p.locator('#weekly-jobs #stats');
+  const changePeriod = period => stats.locator(`.stat-controls [data-period="${period}"]`).click();
+  const reading = stats.locator('[data-extra="reading"]');
+  await reading.locator('summary').click();
+  await reading.locator('#rd-stats').waitFor();
+  assert.match(await reading.innerText(), /1\s*読了[\s\S]*400\s*ページ[\s\S]*2\s*読んだ日/);
+  assert.match(await reading.innerText(), /神経診断学を学ぶ人のために/);
+  await changePeriod('year');
+  await reading.locator('.rd-months').waitFor();
+  assert.equal(await reading.locator('.rd-month-n').nth(9).innerText(), '1');
+  await reading.scrollIntoViewIfNeeded(); await shot('reading-stats-year.png');
+  await changePeriod('week');
+  await stats.locator('[data-shift="-1"]').click();
+  assert.match(await reading.innerText(), /0\s*読了[\s\S]*0\s*ページ/, 'previous week has nothing');
+  await p.locator('[data-tab="today"]').click();
 
   // 8) 書き出しに入り、復元で戻る。読書データのない古いバックアップでは今の記録を残す
   const exported = await p.evaluate(() => new Promise(res => { BackupFile.save = (n, t) => res(JSON.parse(t)); document.getElementById('export-btn').click(); }));
