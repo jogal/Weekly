@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
   const balance = async () => p.$eval('#today-view .hb-pill.gold', e => Number(e.textContent.replace(/[^\d]/g, '')));
 
   // 1) タブは増えない。ヘッダーの GYM の隣に本棚。今日タブに読書の欄
-  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'status', 'stats']);
+  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'status', 'stats']);
   assert.deepEqual(await p.locator('#app-title .mini-btn').evaluateAll(b => b.map(x => x.getAttribute('aria-label'))), ['GYM', '本棚', 'Neuro Learn', '設定']);
   // 1週間前から使っている状態にする(ゴールドは使いはじめた日から数える)
   await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('wt_reward_v1')); r.startedOn = '2026-10-11'; localStorage.setItem('wt_reward_v1', JSON.stringify(r)); });

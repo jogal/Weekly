@@ -54,7 +54,18 @@ const server = http.createServer((req,res)=>{
       await p.setViewportSize({width,height:844});
       const tabs=await p.locator('.tab-btn').count();
       for(let i=0;i<tabs;i++) {
-        await p.locator('.tab-btn').nth(i).click();
+        const button = p.locator('.tab-btn').nth(i);
+        await button.click();
+        if (page === 'tracker' && await button.getAttribute('data-tab') === 'jobs') {
+          const jobs = p.locator('#weekly-jobs');
+          await jobs.locator('.job[data-id="doc"]').waitFor();
+          assert.ok(await jobs.locator('.job[data-id="doc"]').evaluate(e => e.scrollWidth <= e.clientWidth));
+          await jobs.locator('button[data-view="stats"]').click();
+          await jobs.locator('button[data-period="year"]').click();
+          await jobs.locator('.stat-card').first().waitFor();
+          await jobs.locator('button[data-original="stats"]').first().click();
+          await jobs.waitFor({state:'hidden'});
+        }
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${page} ${width} body overflow`);
         // iOSのホーム画面アプリで100dvhが短くなる問題の回避: 高さの単位ではなく四辺固定で全高を使う
         const fill=await p.evaluate(()=>{const a=document.getElementById('app');return getComputedStyle(a).position==='fixed'&&Math.round(a.getBoundingClientRect().bottom)===innerHeight;});
