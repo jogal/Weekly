@@ -139,15 +139,23 @@ function seedRecords() {
     v.dispatchEvent(new TouchEvent('touchstart', { touches: at(200), changedTouches: at(200), bubbles: true }));
     v.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: at(200 + dx), bubbles: true }));
   }, dx);
+  const todayView = p.locator('#today-view');
+  await p.setViewportSize({ width: 390, height: 650 });
+  const readDown = () => todayView.evaluate(v => { v.scrollTop = 100; return v.scrollTop; });
+  assert.ok(await readDown() > 0);
   await swipe(120);
   assert.equal(await p.locator('.hb-top h1').innerText(), '9/26(土)');
+  assert.equal(await todayView.evaluate(v => v.scrollTop), 0, 'day swipe shows the date header');
   await swipe(-120);
   await swipe(-120);
   assert.equal(await p.locator('.hb-top h1').innerText(), '9/28(月)');
   await p.locator('.hb-weeknav .back').click();
   assert.equal(await p.locator('.hb-top h1').innerText(), '今日');
+  const offset = await readDown();
   await swipe(-120);
   assert.equal(await p.locator('.hb-top h1').innerText(), '今日', 'cannot swipe into the future');
+  assert.equal(await todayView.evaluate(v => v.scrollTop), offset, 'blocked swipe keeps reading position');
+  await todayView.evaluate(v => { v.scrollTop = 0; });
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-today-after.png') });
 
   // 7) 画面幅ごとのはみ出しなし

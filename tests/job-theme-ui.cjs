@@ -34,14 +34,76 @@ const server = http.createServer((req, res) => {
   const stats = jobs.locator('#stats');
   const go = tab => p.locator(`[data-tab="${tab}"]`).click();
   const { WORLDS } = await import('../js/jobs-stats.mjs');
-  for (const [index, job] of WORLDS.entries()) {
-    await go('jobs');
-    await jobs.locator(`[data-index="${index}"]`).click();
+  const waitForJob = async index => {
     await jobs.locator(`[data-index="${index}"][aria-current="page"]`).waitFor();
     await p.waitForFunction(i => {
       const sc = document.querySelector('#weekly-jobs').shadowRoot.querySelector('#scroller');
       return Math.abs(sc.scrollLeft - sc.clientWidth * i) < 1;
     }, index);
+  };
+
+  // Exercise the native scroll container independently of the tab click handler.
+  const shift = delta => jobs.locator('#scroller').evaluate((sc, d) => {
+    sc.scrollBy({ left: d * sc.clientWidth, behavior: 'instant' });
+  }, delta);
+  const doctor = jobs.locator('.job[data-id="doc"]');
+  const reading = jobs.locator('.world[data-id="doc"].reading');
+  const readDown = async () => {
+    await doctor.evaluate(page => { page.scrollTop = 200; });
+    await reading.waitFor({ state: 'attached' });
+    assert.equal(await doctor.evaluate(page => page.scrollTop), 200, 'vertical reading stays in place');
+  };
+  const checkReturn = async () => {
+    await waitForJob(1);
+    await reading.waitFor({ state: 'detached' });
+    assert.equal(await doctor.evaluate(page => page.scrollTop), 0, 'return shows the job header');
+  };
+  await go('jobs');
+  await waitForJob(1);
+  await readDown();
+  await shift(1);
+  await waitForJob(2);
+  await shift(-1);
+  await checkReturn();
+  await readDown();
+  await jobs.locator('[data-index="2"]').click();
+  await waitForJob(2);
+  await jobs.locator('[data-index="1"]').click();
+  await checkReturn();
+
+  const dialog = jobs.locator('#dialog');
+  const tried = new Set();
+  for (const [index, job] of WORLDS.entries()) {
+    if (index !== 0) await go('jobs');
+    await jobs.locator(`[data-index="${index}"]`).click();
+    await waitForJob(index);
+    if (index) {
+      const page = jobs.locator(`.job[data-id="${job.id}"]`);
+      const hero = page.locator('.hero img');
+      const before = await hero.getAttribute('src');
+      const pose = job.id === 'sc' ? 'habit' : 'idle';
+      assert.equal(await hero.getAttribute('data-pose'), pose);
+      await page.locator('[data-rank]').click();
+      assert.equal(await dialog.locator('button[data-pose][aria-pressed=true]').getAttribute('data-pose'), pose);
+      for (const outfit of await dialog.locator('[data-outfit]').all()) {
+        await outfit.click();
+        for (const button of await dialog.locator('button[data-pose]').all()) {
+          await button.click();
+          tried.add(await dialog.locator('.wardrobe-hero').evaluate(async img => {
+            await img.decode();
+            return img.src;
+          }));
+          assert.ok(await dialog.locator('.pose-hint').innerText());
+        }
+      }
+      await dialog.locator('[data-outfit="0"]').click();
+      await dialog.locator('[data-preview]').click();
+      await dialog.locator('[data-back]').click();
+      assert.equal(await dialog.locator('[data-outfit="0"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await dialog.locator('[data-pose="task"]').getAttribute('aria-pressed'), 'true');
+      await dialog.locator('[data-dismiss]').click();
+      assert.equal(await hero.getAttribute('src'), before, 'preview leaves earned outfit untouched');
+    }
     await go('stats');
     await jobs.locator(`#stats[data-job="${job.id}"] .stat-card`).first().waitFor();
     const theme = await stats.evaluate(e => {
@@ -53,6 +115,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await stats.evaluate(e=>e.scrollWidth<=e.clientWidth), true);
     if (job.id==='sc') assert.match(await stats.locator('.xp-line strong').innerText(), /32\s*XP/);
   }
+  assert.equal(tried.size, 100);
   await stats.locator('[data-scope-picker]').click();
   await jobs.locator('[data-scope="item:habit-h_english"]').click();
   await jobs.locator('#stats[data-job="sc"] .stat-card').first().waitFor();

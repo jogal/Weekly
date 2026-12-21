@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v106";
+const CACHE = "weekly-quest-v109";
 const ASSETS = [
   "./tracker.html",
   "./css/private-sync.css",
@@ -71,16 +71,11 @@ const ASSETS = [
   "./img/jobs/bg-mu.webp",
   "./img/jobs/bg-sc.webp",
   "./img/jobs/bg-li.webp",
-  "./img/jobs/job-doc.webp",
-  "./img/jobs/job-tr.webp",
-  "./img/jobs/job-mu.webp",
-  "./img/jobs/job-sc.webp",
-  "./img/jobs/job-li.webp",
-  "./img/jobs/job-doc-r3.webp",
-  "./img/jobs/job-tr-r4.webp",
-  "./img/jobs/job-mu-r3.webp",
-  "./img/jobs/job-sc-r3.webp",
-  "./img/jobs/job-li-r2.webp",
+  // 通信がない場所でも、その場で達成ポーズと昇格後の衣装に切り替える。
+  ...["doc","tr","mu","sc","li"].flatMap(id => [1,2,3,4,5].flatMap(rank => [
+    `./img/jobs/job-${id}${rank === 1 ? "" : "-r" + rank}.webp`,
+    ...["routine","habit","task"].map(pose => `./img/jobs/poses/${id}-r${rank}-${pose}.webp`),
+  ])),
 ];
 
 self.addEventListener("install", e => {

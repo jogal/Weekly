@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { JOBS, POSES, heroFor } from '../js/jobs-stats.mjs';
 
 const code = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 function worker(clients = []) {
@@ -48,6 +49,21 @@ test('installation precaches the complete v2 preview and statistics module graph
     assert.ok(w.precache.includes('./js/' + file), file);
   }
   assert.ok(!w.precache.some(path => /(?:api|auth)\//.test(path)));
+});
+
+test('all 25 rank outfits have four distinct WebP poses available offline', async () => {
+  const w = worker();
+  let ready;
+  w.events.install({ waitUntil: p => { ready = p; } });
+  await ready;
+  const files = JOBS.flatMap(j => j.R.flatMap((_,ri) =>
+    Object.keys(POSES).map(pose => './img/jobs/' + heroFor(j,ri,pose))));
+  assert.equal(new Set(files).size, 100);
+  for (const file of files) {
+    assert.ok(w.precache.includes(file), file);
+    const bytes = readFileSync(new URL('../' + file, import.meta.url));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+  }
 });
 
 test('activation deletes old caches and scrubs private entries from current cache', async () => {

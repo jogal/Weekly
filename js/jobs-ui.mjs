@@ -1,8 +1,15 @@
 import {
-  JOBS, GENERAL, WORLDS, KINDS, SLOTS, RANK_LEVELS, STEP, STEP_XP, STAT_STEP, HABIT_STEP,
+  JOBS, GENERAL, WORLDS, KINDS, SLOTS, RANK_LEVELS, POSES, heroFor, STEP, STEP_XP, STAT_STEP, HABIT_STEP,
   weekday, weekdayOf, jobById, dateKey, shiftDate, mondayOf, yearOf, nextMonth, md,
   round, percent, rateText, durationText, dateList, validDate, jobStats
 } from './jobs-stats.mjs';
+
+const POSE_HINTS = {
+  idle: '達成ポーズの条件に当てはまらない日',
+  routine: '今日、このジョブの日課をすべて達成（1件以上）',
+  habit: '今日、このジョブの習慣を1つ以上達成',
+  task: '今日、大きなタスクを1件以上完了（ステップは除く）'
+};
 
 // アイコンは 24 × 24 の共通座標で描く。
 const LINES = {
@@ -122,10 +129,6 @@ export async function mountJobs(host, bridge, navigate) {
     noticeTimer = setTimeout(() => el.classList.remove('show'), 1800);
   }
 
-  function heroFor(j, rank) {
-    return rank >= j.unlock ? j.reward : j.hero;
-  }
-
   // 画面上の自由入力は文字として表示する。
   function escapeText(value) {
     return String(value).replace(/[&<>"']/g,c => ({
@@ -202,7 +205,7 @@ export async function mountJobs(host, bridge, navigate) {
   function refreshSections(j,card,p) {
     const area = $('.skills',card);
     const blocks = Object.entries(KINDS).map(([kind,label]) => {
-      const list = entriesFor(j,kind);
+      const list = entriesFor(j,kind,kind === 'routine' ? day : '');
       const past = kind === 'task' ? list.filter(t => t.doneOn && t.doneOn < day) : [];
       const renderRow = item => itemRow(item,day,p);
       const rows = list.filter(t => !t.doneOn || t.doneOn >= day).map(renderRow).join('') +
@@ -248,10 +251,11 @@ export async function mountJobs(host, bridge, navigate) {
       $('i',el).style.width = `${current / STAT_STEP * 100}%`;
       el.setAttribute('aria-label',`${j.st[k][0]} ${value}。あと${STAT_STEP-current}ポイント。成長の詳細を見る`);
     });
-    const src = heroFor(j,p.ri);
+    const src = heroFor(j,p.ri,p.pose);
     const portrait = $(`.job-link[data-link="${j.id}"] .portrait`);
     const hero = $('.hero img',card);
-    hero.alt = `${j.name}・${p.rank}の立ち絵`;
+    hero.alt = `${j.name}・${p.rank}の立ち絵（${POSES[p.pose]}）`;
+    hero.dataset.pose = p.pose;
     if (hero.dataset.costume !== src) {
       hero.dataset.costume = src;
       hero.src = portrait.src = imageURL(src);
@@ -317,7 +321,7 @@ export async function mountJobs(host, bridge, navigate) {
     $('.lv small',card).textContent = `NEXT ${p.left} XP`;
     const ranks = $('.rank',card);
     ranks.innerHTML = rankSteps(j, p.ri);
-    ranks.setAttribute('aria-label', `現在は${p.rank}。ランク一覧と昇格演出を見る`);
+    ranks.setAttribute('aria-label', `現在は${p.rank}。ランク衣装とポーズを見る`);
     $('.navi span',card).textContent = guide(j,p);
     $('.exp',card).setAttribute('aria-valuenow',p.xp);
     $('.exp i',card).style.width = `${p.pct * 100}%`;
@@ -391,29 +395,64 @@ export async function mountJobs(host, bridge, navigate) {
     else if (view === 'stats') $('[data-scope-picker]',statsPage)?.focus({preventScroll:true});
     dialog.replaceChildren();
   }
-  function showRanks(j) {
+  function showRanks(j, selected, pose) {
     const p = progress(j);
-    const need = (RANK_LEVELS[j.unlock] - p.lv) * STEP - p.xp;
+    let ri = selected ?? p.ri;
+    let look = pose ?? p.pose;
     showDialog(j, `
-      <div class="eyebrow">JOB ${j.no}</div><h2 id="dialog-title">${j.name}のランク</h2>
-      <div class="ladder">${j.R.map((rank,i) => `
-        <div class="${p.ri === i ? 'active' : ''}">
-          ${i <= p.ri ? crest(21) : icon('star',19)}
-          <b>${rank}</b><span>${i === p.ri ? '現在' : i === j.unlock ? '新衣装' : ''}</span> Lv.${RANK_LEVELS[i]}
-        </div>`).reverse().join('')}</div>
-      <div class="costume-note">${need > 0 ? `${j.R[j.unlock]}の衣装まで あと ${round(need)} XP` : `${j.R[j.unlock]}の衣装を獲得済み`}</div>
-      <button class="action" data-preview="${j.id}">${icon('star',15)} 昇格演出を試す</button>
-      <p>プレビューではレベルや記録は変わりません。</p>`, 'ranks');
+      <div class="wardrobe">
+        <div class="wardrobe-bg" style="background-image:url(${imageURL(j.bg)})"></div>
+        <div class="wardrobe-info">
+          <div class="eyebrow">${j.name}　/　衣装</div>
+          <h2 id="dialog-title" aria-live="polite"></h2>
+          <small></small>
+        </div>
+        <img class="wardrobe-hero" alt="">
+      </div>
+      <div class="pose-switch" role="group" aria-label="ポーズ">
+        ${Object.entries(POSES).map(([id,label])=>`<button data-pose="${id}">${label}</button>`).join('')}
+      </div>
+      <p class="pose-hint" aria-live="polite"></p>
+      <div class="ladder" role="group" aria-label="ランク衣装">${j.R.map((rank,i) => `
+        <button data-outfit="${i}">
+          ${i <= p.ri ? crest(19) : icon('star',17)}
+          <b>${rank}</b>${i === p.ri ? '<span>現在</span>' : ''}<em>Lv.${RANK_LEVELS[i]}</em>
+        </button>`).reverse().join('')}</div>
+      <button class="action" data-preview="${j.id}"></button>
+      <p>試着してもレベルや記録は変わりません。</p>`, 'ranks');
+
+    // 表示だけを差し替える。スクロール位置と選択中のボタンのフォーカスを保つ。
+    const preview = $('[data-preview]',dialog);
+    const hero = $('.wardrobe-hero',dialog);
+    function dress() {
+      hero.src = imageURL(heroFor(j,ri,look));
+      hero.alt = `${j.R[ri]}・${POSES[look]}`;
+      $('.pose-hint',dialog).textContent = POSE_HINTS[look];
+      $('#dialog-title',dialog).textContent = j.R[ri];
+      const need = (RANK_LEVELS[ri] - p.lv) * STEP - p.xp;
+      $('.wardrobe-info small',dialog).textContent = need > 0 ? `あと ${round(need)} XP で解放` :
+        ri === p.ri ? `Lv.${p.lv}　現在の衣装` : '獲得済み';
+      for (const b of $$('[data-outfit]',dialog)) b.setAttribute('aria-pressed', Number(b.dataset.outfit) === ri);
+      for (const b of $$('[data-pose]',dialog)) b.setAttribute('aria-pressed', b.dataset.pose === look);
+      const rank = ri === p.ri ? Math.min(ri + 1,j.R.length - 1) : Math.max(1,ri);
+      preview.innerHTML = `${icon('star',15)} ${j.R[rank]}への昇格を見る`;
+      preview.onclick = () => showPromotion(j,rank,look,() => showRanks(j,ri,look));
+    }
+    for (const b of $$('[data-outfit]',dialog)) b.onclick = () => { ri = Number(b.dataset.outfit); dress(); };
+    for (const b of $$('[data-pose]',dialog)) b.onclick = () => { look = b.dataset.pose; dress(); };
+    dress();
   }
-  function showPromotion(j, ri, preview) {
+  function showPromotion(j, ri, pose, onBack) {
     showDialog(j, `
       <img class="promo-bg"  alt="" src="${imageURL(j.bg)}">
       <div class="burst" aria-hidden="true"></div>
-      <img class="promo-hero" src="${imageURL(heroFor(j,ri))}" alt="${j.R[ri]}の立ち絵">
+      <img class="promo-hero" src="${imageURL(heroFor(j,ri,pose))}" alt="${j.R[ri]}・${POSES[pose]}">
       <div class="promo-label">${crest(30)} RANK UP</div>
       <h2 id="dialog-title">${j.R[ri]}</h2>
-      <p>${j.name}　Lv.${RANK_LEVELS[ri]}${preview ? '　・　プレビュー' : ' に昇格しました'}</p>
-      <button class="action" data-dismiss>${preview ? 'プレビューを閉じる' : '続ける'}</button>`, 'promotion');
+      <p>${j.name}　Lv.${RANK_LEVELS[ri]}${onBack ? '　・　プレビュー' : ' に昇格しました'}</p>
+      ${onBack ? '<button class="action" data-back>衣装一覧に戻る</button>' :
+        '<button class="action" data-dismiss>続ける</button>'}`, 'promotion');
+    if (onBack) $('[data-back]',dialog).onclick = onBack;
   }
 
   // 期間と絞り込みは閲覧中のみ保持する。
@@ -973,7 +1012,7 @@ export async function mountJobs(host, bridge, navigate) {
     for (const j of JOBS) {
       const before = prior(j);
       const now = progress(j);
-      if (now.ri > before.ri) return showPromotion(j,now.ri,false);
+      if (now.ri > before.ri) return showPromotion(j,now.ri,now.pose);
       if (now.lv > before.lv) return notify(`${j.name}　Lv.${now.lv} にレベルアップ！`);
     }
   }
@@ -1022,6 +1061,7 @@ export async function mountJobs(host, bridge, navigate) {
   let requested = null;
   let raf = 0;
   let lastActive = -1;
+  let settled = -1;
   let scrollTimer;
 
   function active(button, on) {
@@ -1038,6 +1078,10 @@ export async function mountJobs(host, bridge, navigate) {
     });
     $('#prev').disabled = index === 0;
     $('#next').disabled = index === pages.length - 1;
+  }
+  function resetPage(index) {
+    pages[index].scrollTop = 0;
+    worldEls[index].classList.remove('reading');
   }
   function blend(from, to, t) {
     const channel = (hex, pos) => parseInt(hex.slice(pos,pos+2),16);
@@ -1077,7 +1121,15 @@ export async function mountJobs(host, bridge, navigate) {
     if (host.hidden || view !== 'jobs' || !tabMetrics.length || !scroller.clientWidth) return;
     const width = scroller.clientWidth || 1;
     const x = clamp(scroller.scrollLeft / width, 0, pages.length - 1);
-    markCurrent(Math.round(x));
+    const index = Math.round(x);
+    // 到着時に前のページも先頭に戻し、次のスワイプで古い位置が一瞬見えるのを防ぐ。
+    // 途中で指を戻した場合や縦に読んでいる間は位置を変えない。
+    if (index !== settled && Math.abs(x - index) * width <= 1) {
+      if (settled >= 0) resetPage(settled);
+      resetPage(index);
+      settled = index;
+    }
+    markCurrent(index);
     paintWorld(x);
     layers.forEach(({hero,copy},i) => {
       const d = x - i;
@@ -1136,7 +1188,7 @@ export async function mountJobs(host, bridge, navigate) {
   function step(delta) {
     if (view === 'jobs') go((requested ?? current) + delta);
   }
-  // 各職の表示位置はブラウザが保持する。縦に読み進めると上のタブの背景を落ち着かせる。
+  // 縦に読み進めると上のタブの背景を落ち着かせる。
   pages.forEach((page,index) => {
     if (!index) return;
     page.addEventListener('scroll', () => {
@@ -1165,9 +1217,6 @@ export async function mountJobs(host, bridge, navigate) {
     } else if (data.log) {
       if (!overlay.hidden) dismiss();
       navigate('today',data.log,report.c.job?.id);
-    } else if (data.preview) {
-      const j = jobById(data.preview);
-      showPromotion(j, j.unlock, true);
     } else if (data.rank) {
       showRanks(jobById(data.rank));
     } else if (data.link) {

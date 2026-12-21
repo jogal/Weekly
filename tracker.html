@@ -1069,6 +1069,8 @@ function bindDaySwipe(v, today, day) {
     const k = H.addDays(day, dx > 0 ? -1 : 1);
     if (k > today) return;
     selDay = k;
+    // 日付が切り替わるときだけ、新しい日の見出しから表示する。
+    v.scrollTop = 0;
     renderToday();
   }, { passive: true });
 }

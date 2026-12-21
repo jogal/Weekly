@@ -8,9 +8,9 @@ import { JOBS, GENERAL, jobStats, jobById, dateList } from '../js/jobs-stats.mjs
 const today = '2026-12-23';
 const d = day => '2026-12-' + String(day).padStart(2, '0');
 const scope = id => 'item:' + jobItemId('habit', id);
-function fixture({ habits = [], log = {}, freezes = {}, records = {}, todo, assignments } = {}) {
-  const s = { today, habits: habits.map(H.normalizeHabit), log, todo: T.normalizeTodo(todo, today) };
-  const ctx = { today, records, log, freezes, floorKey: H.dataFloor(records, log) };
+function fixture({ habits = [], log = {}, freezes = {}, records = {}, todo, assignments } = {}, day = today) {
+  const s = { today: day, habits: habits.map(H.normalizeHabit), log, todo: T.normalizeTodo(todo, day) };
+  const ctx = { today: day, records, log, freezes, floorKey: H.dataFloor(records, log) };
   const model = jobsModel(s, ctx, assignments);
   return { ...jobStats(model), ctx, s };
 }
@@ -99,6 +99,65 @@ test('step dates and task completion contribute once, and earlier level windows 
   const habit = stats.statContext(scope('med'));
   const totals = stats.statTotals(habit, nov.start, nov.end);
   assert.deepEqual(stats.levelWindow(doc, nov, totals, habit.chosen), { before: 1, end: 2 });
+});
+
+test('routine pose requires every active regular routine in that job and at least one', () => {
+  const life = jobById('li'), music = jobById('mu');
+  const excluded = [{ id: 'avoid', avoid: true }, { id: 'old', createdOn: d(21), archivedOn: today },
+    { id: 'future', createdOn: d(24) }];
+  const assignments = { [jobItemId('routine', 'practice')]: 'mu' };
+  const read = (routines, row) => fixture({ assignments, todo: { routines, rlog: { [today]: row } } });
+  assert.equal(read([], {}).progress(life).pose, 'idle');
+  assert.equal(read(excluded, { avoid: 1, old: 1, future: 1 }).progress(life).pose, 'idle');
+  const routines = [...excluded, { id: 'a' }, { id: 'b', archivedOn: d(24) }, { id: 'practice' }];
+  const some = read(routines, { a: 1, practice: 1 });
+  assert.equal(some.progress(life).pose, 'idle');
+  assert.equal(some.progress(music).pose, 'routine');
+  const all = read(routines, { a: 1, b: 1, avoid: 1 });
+  assert.equal(all.progress(life).pose, 'routine');
+  assert.equal(all.progress(music).pose, 'idle');
+});
+
+test('one task outranks one habit, then all routines, with undo and next-day reset', () => {
+  const job = jobById('li');
+  const habits = [{ id: 'a', createdOn: d(21), goal: { type: 'minutes', target: 30 } }, { id: 'b' }];
+  const log = { [today]: { a: { n: 15 } } };
+  const todo = T.normalizeTodo({ routines: [{ id: 'r' }], tasks: [{ id: 't', reward: 0 }, { id: 'u' }] }, today);
+  const pose = (state, day = today, owner = job) => fixture({ habits, log, todo: state }, day).progress(owner).pose;
+  assert.equal(pose(todo), 'idle');
+  const routines = T.toggleRoutine(todo, today, 'r');
+  assert.equal(pose(routines), 'routine');
+  log[today].a.n = 30;
+  assert.equal(pose(routines), 'habit');
+  const completed = T.setTaskDone(routines, 't', today);
+  assert.equal(pose(completed), 'task');
+  assert.equal(pose(completed, today, jobById('doc')), 'idle');
+  assert.equal(pose(completed, d(24)), 'idle');
+  const undone = T.setTaskDone(completed, 't', null);
+  assert.equal(pose(undone), 'habit');
+  delete log[today];
+  assert.equal(pose(undone), 'routine');
+  assert.equal(pose(T.toggleRoutine(undone, today, 'r')), 'idle');
+});
+
+test('a promotion still updates level, XP and rank without overriding the daily pose', () => {
+  const job = jobById('li');
+  const steps = Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, doneOn: i < 5 ? d(22) : null }));
+  const todo = T.normalizeTodo({ tasks: [{ id: 't', createdOn: d(22), steps }], routines: [{ id: 'r' }] }, today);
+  // 71日 × 30 XP + 5ステップ × 5 XP で Lv.10 まであと 5 XP。
+  const start = H.addDays(today, -71);
+  const habits = [{ id: 'a', createdOn: start }];
+  const log = Object.fromEntries(dateList(start, d(22)).map(k => [k, { a: { n: 1 } }]));
+  const read = state => {
+    const { lv, xp, rank, pose } = fixture({ habits, log, todo: state }).progress(job);
+    return [lv, xp, rank, pose];
+  };
+  assert.deepEqual(read(todo), [9, 235, job.R[0], 'idle']);
+  assert.deepEqual(read(T.toggleStep(todo, 't', 's5', today)), [10, 0, job.R[1], 'idle']);
+  assert.deepEqual(read(T.toggleRoutine(todo, today, 'r')), [10, 3, job.R[1], 'routine']);
+  assert.deepEqual(read(T.setTaskDone(todo, 't', today)), [10, 25, job.R[1], 'task']);
+  log[today] = { a: { n: 1 } };
+  assert.deepEqual(read(todo), [10, 25, job.R[1], 'habit']);
 });
 
 test('archived habits and routines keep earned XP, avoid routines record slips without XP', () => {
