@@ -12,6 +12,7 @@
   let pending = false, reloading = false;
   const busy = () =>
     [...document.querySelectorAll(".overlay")].some(o => getComputedStyle(o).display !== "none")
+    || !!document.getElementById("weekly-jobs")?.shadowRoot?.querySelector("#overlay:not([hidden])")
     || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
     || !!document.querySelector("input[data-backup-pick]");   // 復元のファイルを選んでいる最中
   const reloadIfSafe = () => {

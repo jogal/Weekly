@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as H from '../js/habit-core.mjs';
+import * as T from '../js/todo-core.mjs';
+import * as R from '../js/reading-core.mjs';
+import { jobItemId, jobsModel } from '../js/jobs-model.mjs';
+
+const today = '2026-12-23', mon = '2026-12-21', tue = '2026-12-22';
+const state = ({ habits, todo, log = {}, freezes = {} } = {}) => ({
+  today, log, reward: { freezes }, todo: T.normalizeTodo(todo, today),
+  habits: habits ? habits.map(H.normalizeHabit) : H.ensureHabits(null, today).habits,
+});
+const habit = id => jobItemId('habit', id);
+const routine = id => jobItemId('routine', id);
+
+test('Weekly starts without sample completions, tasks or levels', () => {
+  const { items, records } = jobsModel(state(), {});
+  assert.deepEqual(items.map(item => [item.link, item.job]), [
+    ['workout', 'tr'], ['medicine', 'doc'], ['english', 'sc'],
+    ['instrument', 'mu'], ['cooking', 'li'], ['reading', 'sc'],
+  ]);
+  assert.ok(items.every(i => i.kind === 'habit' && i.lv === 1 && i.target === 1));
+  assert.deepEqual(records, {});
+});
+
+test('IDs survive renames, separate record types and encode unsafe attribute characters', () => {
+  const id = 'a~0022"><手書き 🏷', task = jobItemId('task', id);
+  const s = state({ habits: [{ id }], todo: { tasks: [{ id }], routines: [{ id }] } });
+  const assignments = { [habit(id)]: 'mu', [task]: 'doc', [routine(id)]: 'unknown' };
+  s.habits[0].name = '名前を変更';
+  const { items } = jobsModel(s, {}, assignments);
+  assert.deepEqual(items.map(i => i.job), ['mu', 'doc', 'li']);
+  assert.ok(items.every(i => i.sourceId === id && /^[a-zA-Z0-9_~-]+$/.test(i.id)));
+  assert.notEqual(habit('~0022'), habit('"'));
+  assert.equal(jobsModel(state(), {}, { [habit('h_english')]: 'constructor' }).items[2].job, 'sc');
+});
+
+test('linked records predate habit creation, sum workout minutes, and earn job XP once', () => {
+  const s = state();
+  s.habits[0].goal = { type: 'count', target: 2 };
+  s.habits[1].goal = { type: 'minutes', target: 30 };
+  const ctx = { records: { [mon]: { mon: {
+    workout_back: { done: true, duration: '25' }, workout_core: { done: true, duration: '15' },
+    workout_leg: { done: false, duration: '50' }, medicine: { done: true, duration: '29' },
+    english: { done: true, duration: '75' },
+  } } } };
+  const { items, records } = jobsModel(s, ctx);
+  assert.equal(items[0].weekly, 4);
+  assert.equal(items[0].unitLabel, '部位');
+  assert.equal(items[1].createdOn, '');
+  assert.equal(items[1].unit, 'minute');
+  assert.equal(Object.keys(records[mon]).length, 3);
+  const gym = records[mon][habit('h_workout')], med = records[mon][habit('h_medicine')];
+  assert.deepEqual([gym.value, gym.minutes, gym.xp], [2, 40, 54]);
+  assert.deepEqual([med.done, med.minutes, med.xp], [false, 29, 0]);
+  assert.equal(records[mon][habit('h_english')].minutes, 75);
+});
+
+test('custom habits map weekdays, rest, protected days, partial minutes and backfills', () => {
+  const h = { id: 'x', createdOn: mon, goal: { type: 'minutes', target: 20 },
+    freq: { type: 'days', days: [0, 6] } };
+  const s = state({ habits: [h], log: {
+    '2026-12-20': { x: { n: 20 } }, [mon]: { x: { n: 12 } }, [today]: { x: { n: 20, rest: true } },
+    '2026-12-24': { x: { n: 99 } }, '2026-11-31': { x: { n: 99 } },
+  }, freezes: { [tue]: ['x'] } });
+  const { items, records } = jobsModel(s, {});
+  assert.deepEqual(items[0].days, [1, 0]);
+  assert.equal(Object.keys(records).length, 3);
+  assert.equal(records[mon][habit('x')].minutes, 12);
+  assert.equal(records[mon][habit('x')].xp, 0);
+  assert.ok(records[tue][habit('x')].frozen && records[tue][habit('x')].rest);
+  assert.equal(records[today][habit('x')].rest, false);
+  assert.equal(records[today][habit('x')].xp, 30);
+  delete s.log[today].x.n;
+  const rest = jobsModel(s, {}).records[today][habit('x')];
+  assert.ok(rest.rest && !rest.done && !rest.xp);
+});
+
+test('book-only days use page deltas from the shelf and ignore record-only imports', () => {
+  const books = R.normalize({ books: [
+    { pages: 100, status: 'reading', log: { [mon]: { page: 12 }, [tue]: { page: 21 } } },
+    { pages: 100, status: 'done', recordOnly: true, log: { [today]: { page: 100 } } },
+  ] }, today).books;
+  const s = state({ habits: [{ id: 'b', link: 'reading', createdOn: mon, goal: { type: 'count', target: 10 } }] });
+  const { records, items } = jobsModel(s, { readPages: key => R.pagesOnDay(books, key) }, {}, books);
+  assert.equal(items[0].unitLabel, 'ページ');
+  assert.equal(records[mon][habit('b')].xp, 28);
+  assert.equal(records[tue][habit('b')].value, 9);
+  assert.equal(records[tue][habit('b')].xp, 0);
+  assert.equal(records[today], undefined);
+});
+
+test('archive and relink keep past achievements without double-counting overlapping tracks', () => {
+  const s = state({ habits: [
+    { id: 'old', link: 'medicine', createdOn: mon, archived: true, archivedOn: today },
+    { id: 'new', link: 'medicine', createdOn: tue },
+  ], log: { [tue]: { old: { rest: true } } } });
+  const day = { medicine: { done: true } };
+  const { records, items } = jobsModel(s, { records: { [mon]: { mon: day, tue: day, wed: day, thu: day } } });
+  assert.equal(items[0].archivedOn, tue);
+  assert.equal(items[1].createdOn, tue);
+  assert.equal(s.habits[0].archivedOn, today);
+  assert.deepEqual(Object.keys(records[mon]), [habit('old')]);
+  assert.deepEqual(Object.keys(records[tue]), [habit('new')]);
+  assert.deepEqual(Object.keys(records[today]), [habit('new')]);
+  assert.equal(Object.keys(records).length, 3);
+});
+
+test('task/step dates are counted outside daily logs; avoid slips never reward XP', () => {
+  const s = state({ habits: [], todo: {
+    tasks: [{ id: 't', reward: 100, due: '2026-12-25', createdOn: mon, doneOn: today,
+      steps: [{ id: 'st', name: '準備', doneOn: tue }] }],
+    routines: [
+      { id: 'a', createdOn: mon, archivedOn: tue, slot: 'am' },
+      { id: 'b', createdOn: tue, avoid: true, slot: 'pm' },
+    ],
+    rlog: { [mon]: { a: 1, b: 1 }, [tue]: { a: 1, b: 1 } },
+  } });
+  const before = JSON.stringify(s);
+  const { records, items: [task, a, b] } = jobsModel(s, {});
+  assert.deepEqual([task.reward, task.xp, task.doneOn, task.steps[0].doneOn], [100, 30, today, tue]);
+  assert.deepEqual([a.slot, a.archived, b.slot], ['morning', true, 'noon']);
+  assert.equal(records[today], undefined);
+  assert.deepEqual(Object.keys(records[mon]), [routine('a')]);
+  assert.deepEqual(Object.keys(records[tue]), [routine('b')]);
+  assert.equal(records[mon][a.id].xp, 8);
+  const slip = records[tue][b.id];
+  assert.deepEqual([slip.value, slip.done, slip.xp], [1, false, 0]);
+  task.steps[0].name = '変更';
+  assert.equal(JSON.stringify(s), before);
+});

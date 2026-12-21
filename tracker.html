@@ -16,6 +16,20 @@
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&text=0123456789LEVEL&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+@font-face { font-family:"Weekly Outfit"; src:url("./fonts/outfit.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+@font-face { font-family:"Weekly Noto"; src:url("./fonts/noto.woff") format("woff"); font-weight:100 900; font-display:swap; }
+#weekly-jobs { position:fixed; inset:0; z-index:60; background:#19162f; }
+#weekly-jobs[hidden] { display:none; }
+#stats-view .job-switch {
+  display:flex; justify-content:space-between; align-items:center; width:100%;
+  border:1px solid #b59bea4d; border-radius:13px; margin:0 0 14px;
+  background:linear-gradient(110deg,#38233c,#252041); color:#ffe3cc;
+  font:500 14px/1.5 "Noto Sans JP",sans-serif; padding:12px 15px; cursor:pointer;
+}
+#today-view .hb-sum .job-switch {
+  background:none; color:var(--accent,#e7c69b); border:none; font:inherit;
+  padding:6px; margin:-6px 0 -6px auto; cursor:pointer;
+}
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 :root{
   --bg:#0f0c08; --panel:#17130e; --panel2:#1f1b16; --line:#2d2822;
@@ -187,6 +201,7 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 /* Modals */
 .overlay { position:fixed; inset:0; background:rgba(8,8,10,.78);
   display:flex; align-items:center; justify-content:center; z-index:100; }
+#rd-sheet { z-index:110; } /* 読書の習慣詳細から本の記録を開く */
 .modal-box { background:var(--panel); border:1px solid var(--line);
   border-top:3px solid var(--green);
   padding:22px; width:340px; max-width:93vw;
@@ -639,10 +654,13 @@ textarea.field-input { height:76px; resize:vertical; }
   <div id="content"></div>
   <div id="tabbar">
     <button class="tab-btn active" data-tab="today"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg></span>今日</button>
+    <button class="tab-btn" data-tab="jobs"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.7"/><path d="m17 7-3 7-7 3 3-7Z"/></svg></span>ジョブ</button>
     <button class="tab-btn" data-tab="status"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4v6c0 4-8 8-8 8s-8-4-8-8V7z"/><path d="m8 12 3 3 5-6"/></svg></span>育成</button>
     <button class="tab-btn" data-tab="stats"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg></span>統計</button>
   </div>
 </div>
+
+<div id="weekly-jobs" hidden></div>
 
 <!-- Settings Menu Modal -->
 <div class="overlay" id="menu-modal" style="display:none">
@@ -937,6 +955,7 @@ function showToast(msg){
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 document.getElementById("tabbar").addEventListener("click",e=>{
   const b=e.target.closest(".tab-btn");if(!b)return;
+  if(b.dataset.tab==="jobs")return window.WeeklyJobs?.open("jobs");
   tab=b.dataset.tab;
   render();
 });
@@ -1258,6 +1277,9 @@ function renderStats(){
   const cont=document.getElementById("content");
   cont.innerHTML="";
   const wrap=el("div","");wrap.id="stats-view";
+  const jobStats = el("button","job-switch","ジョブ別の統計 <span aria-hidden=\"true\">›</span>");
+  jobStats.onclick = () => window.WeeklyJobs?.open("stats");
+  wrap.appendChild(jobStats);
 
   // ── Mode toggle ──
   const toggle=el("div","mode-toggle");
@@ -1493,7 +1515,7 @@ document.getElementById("menu-modal").addEventListener("click",e=>{
 const ARCHIVED_KEYS=["mus_logs","mus_custom","spot_logs","spot_cats"];
 document.getElementById("export-btn").onclick=()=>{
   const habitData={};
-  ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_task_consolidation_backup_v1"].forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v!==null)habitData[k]=v;}catch(e){}});
+  ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_task_consolidation_backup_v1"].forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v!==null)habitData[k]=v;}catch(e){}});
   const archivedData={};
   ARCHIVED_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)archivedData[k]=v;});
   const out={records,habitData};
@@ -1508,7 +1530,7 @@ document.getElementById("import-btn").onclick=()=>{
         if(!d.records)throw new Error("bad format");
         records=d.records;
         if(d.habitData&&typeof d.habitData==="object")
-          ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_task_consolidation_backup_v1"].forEach(k=>{if(d.habitData[k]!==undefined)localStorage.setItem(k,JSON.stringify(d.habitData[k]));});
+          ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_task_consolidation_backup_v1"].forEach(k=>{if(d.habitData[k]!==undefined)localStorage.setItem(k,JSON.stringify(d.habitData[k]));});
         if(d.archivedData&&typeof d.archivedData==="object")
           ARCHIVED_KEYS.forEach(k=>{if(typeof d.archivedData[k]==="string")localStorage.setItem(k,d.archivedData[k]);});
         // 読書記録(wt_reading_v1)。これを含まない古いバックアップでは今の読書記録をそのまま残す
@@ -1531,7 +1553,7 @@ function reloadFromStorage(){
   render();
 }
 window.addEventListener("storage",e=>{
-  if(["wt_records","wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","gym_home_v1"].includes(e.key))reloadFromStorage();
+  if(["wt_records","wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_reading_v1","gym_home_v1"].includes(e.key))reloadFromStorage();
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)reloadFromStorage();});
 window.addEventListener("pageshow",e=>{if(e.persisted)reloadFromStorage();});
@@ -1765,6 +1787,7 @@ handleQuestParam();
 <!-- 習慣トラッカー: 今日タブ・目標・ゴールド・ショップ。ロジックは js/habit-core.mjs -->
 <script type="module">
 import * as H from "./js/habit-core.mjs";
+import { jobsModel, jobItemId } from "./js/jobs-model.mjs";
 import * as Q from "./js/quest-core.mjs";
 import * as T from "./js/todo-core.mjs";
 import * as RC from "./js/reading-core.mjs";
@@ -1973,6 +1996,7 @@ function renderToday() {
   const g = H.goldOn(s.reward, day);
   const sum = el("div", "hb-sum");
   sum.innerHTML = `<span>達成 <b>${dc.done}/${dc.due}</b></span>${g ? `<span>この日 <b>+${g}G</b></span>` : ""}`;
+  sum.appendChild(btn("ジョブ別に表示 ›", "job-switch", () => window.WeeklyJobs.open("today",day)));
   v.appendChild(sum);
 
   renderTasks(v, s, day);
@@ -2182,7 +2206,7 @@ function openDetail(hid, day) {
   });
 }
 
-function openEditor(hid) {
+function openEditor(hid, created) {
   const s = loadState();
   const orig = hid ? s.habits.find(h => h.id === hid) : null;
   const used = new Set(s.habits.filter(h => h.link && !h.archived && h.id !== hid).map(h => h.link));
@@ -2289,7 +2313,9 @@ function openEditor(hid) {
       const list = loadState().habits;
       const i = list.findIndex(x => x.id === h.id);
       if (i >= 0) list[i] = h; else list.push(h);
-      saveHabits(list); closeSheet(); render();
+      saveHabits(list);
+      if (!orig) created?.(h.id);
+      closeSheet(); render();
       showToast(orig ? "✅ 習慣を更新しました" : `✨ 「${h.name}」を追加しました`);
     }));
     box.appendChild(row);
@@ -2512,11 +2538,11 @@ function syncRoutineLook(b) {
 }
 
 // avoid=true で「やめたいこと」。種類はあとから変えない(記録の意味が逆になるため)
-function openRoutineEditor(rid, avoid = false) {
+function openRoutineEditor(rid, avoid = false, created, startDay) {
   const s = loadState(), day = curDay(s);
   const orig = rid ? s.todo.routines.find(r => r.id === rid) : null;
   // 過去の日を見ながら追加したら、その日から表示する
-  const draft = orig ? { ...orig } : { name: "", icon: avoid ? "🚫" : T.ROUTINE_ICONS[0], slot: "any", createdOn: day, ...(avoid ? { avoid: true } : {}) };
+  const draft = orig ? { ...orig } : { name: "", icon: avoid ? "🚫" : T.ROUTINE_ICONS[0], slot: "any", createdOn: startDay || day, ...(avoid ? { avoid: true } : {}) };
   const isAvoid = !!draft.avoid, what = isAvoid ? "やめたいこと" : "日課";
   let msg = "";
   const draw = () => sheet(box => {
@@ -2553,8 +2579,10 @@ function openRoutineEditor(rid, avoid = false) {
     row.appendChild(btn("保存", "btn btn-primary", () => {
       if (!draft.name.trim()) { msg = "名前を入れてください"; draw(); return; }
       closeSheet();
-      changeTodo((t, st) => T.saveRoutine(t, { ...draft, name: draft.name.trim() }, st.today),
+      const routine = T.normalizeRoutine(draft, s.today);
+      changeTodo((t, st) => T.saveRoutine(t, routine, st.today),
         orig ? `✅ ${what}を更新しました` : `${isAvoid ? "🚫" : "🪥"} 「${draft.name.trim()}」を${what}に追加しました`);
+      if (!orig) created?.(routine.id);
     }));
     box.appendChild(row);
   });
@@ -2640,7 +2668,7 @@ function taskBox(t, s, day) {
   return wrap;
 }
 
-function openTaskCreate() {
+function openTaskCreate(created) {
   const draft = { name: "", icon: T.TASK_ICONS[0], due: "", steps: "", reward: T.GOLD_T.task };
   let msg = "";
   const draw = () => sheet(box => {
@@ -2662,6 +2690,7 @@ function openTaskCreate() {
       closeSheet();
       changeTodo((t, s) => T.saveTask(t, { id, name: draft.name.trim(), icon: draft.icon, due: draft.due || null, steps, reward: draft.reward }, s.today),
         `📝 「${draft.name.trim()}」を追加しました`);
+      created?.(id);
     }));
     box.appendChild(row);
   });
@@ -3359,6 +3388,121 @@ function renderStatsOverview(wrap) {
   wrap.appendChild(el("p", "section-label", statsMode === "week" ? "達成率（日ごと）" : statsMode === "month" ? "達成率（週ごと）" : "達成率（月ごと）"));
   wrap.appendChild(statsProgress(o, from, to));
 }
+
+// ジョブ画面からも「今日」の編集画面・記録・ゴールド精算をそのまま使う。
+// 習慣や日課などの本体は複製せず、所属を変えた項目の対応だけを保存する。
+function createWeeklyJobsBridge({ onChange }) {
+  const key = "wt_jobs_v1";
+  const jobIds = new Set(["doc", "tr", "mu", "sc", "li"]);
+  const assignments = () => read(key) || {};
+  function assign(kind, id, job) {
+    if (!id || !jobIds.has(job)) return;
+    const map = assignments(), item = jobItemId(kind, id);
+    if (map[item] !== job) write(key, { ...map, [item]: job });
+  }
+  function state() {
+    const s = loadState();
+    return jobsModel(s, ctxOf(s), assignments(), readingBooks(s.today));
+  }
+
+  function act({ action, kind, id, job, day, avoid, stepId, name }) {
+    const s = loadState();
+    day = day || s.today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || H.addDays(day, 0) !== day || day > s.today) return;
+    if (action === "add") {
+      const created = rawId => assign(kind, rawId, job);
+      if (kind === "habit") return openEditor(null, created);
+      if (kind === "routine") return openRoutineEditor(null, !!avoid, created, day);
+      if (kind === "task") return openTaskCreate(created);
+      return;
+    }
+
+    const list = { habit: s.habits, task: s.todo.tasks, routine: s.todo.routines }[kind];
+    const item = list?.find(x => x.id === id);
+    if (!item) return;
+    if (action === "assign") return assign(kind, id, job);
+    if (kind === "habit") {
+      if (action === "edit") return openEditor(id);
+      if (action === "detail") return openDetail(id, day);
+      // 筋トレは部位、読書は本棚を開く。回数や時間の調整・休息日は詳細で。
+      if (action === "toggle") return quickTap(item, day);
+    }
+    if (kind === "routine") {
+      if (action === "edit" || action === "detail") return openRoutineEditor(id);
+      if (action === "toggle" && T.routineActiveOn(item, day)) {
+        return changeTodo(t => T.toggleRoutine(t, day, id));
+      }
+    }
+    if (kind === "task") {
+      if (action === "edit" || action === "detail") return openTaskEdit(id);
+      if (action === "step" && item.steps.some(step => step.id === stepId)) {
+        return changeTodo(t => T.toggleStep(t, id, stepId, day));
+      }
+      if (action === "addStep" && name?.trim()) return changeTodo(t => T.addStep(t, id, name));
+      if (action === "toggle") {
+        if (item.doneOn) return changeTodo(t => T.setTaskDone(t, id, null), "未完了に戻しました");
+        return completeTask(item, day);
+      }
+    }
+  }
+
+  // 本体・報酬・所属が続けて保存されたときも更新は一度。別タブの変更も反映。
+  if (onChange) {
+    let pending = false;
+    const refresh = () => {
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        onChange();
+      });
+    };
+    window.addEventListener("weekly:local-saved", refresh);
+    window.addEventListener("storage", refresh);
+  }
+  return { state, act };
+}
+
+// 初めて開くまでジョブ用の画面と画像は読み込まない。
+const jobsHost = document.getElementById("weekly-jobs");
+const originalApp = document.getElementById("app");
+let jobsUI, openingJobs = false;
+function leaveJobs(next, day) {
+  jobsUI.close();
+  originalApp.inert = false;
+  tab = next;
+  if (next === "today" && day) {
+    curDay(loadState());
+    window.HabitUI.openDay(day);
+  }
+  render();
+  document.querySelector(".tab-btn.active")?.focus({preventScroll:true});
+}
+window.WeeklyJobs = {
+  async open(view, day) {
+    if (openingJobs) return;
+    openingJobs = true;
+    const previous = tab;
+    try {
+      if (!jobsUI) {
+        const { mountJobs } = await import("./js/jobs-ui.mjs");
+        const bridge = createWeeklyJobsBridge({ onChange: () => jobsUI?.refresh() });
+        jobsUI = await mountJobs(jobsHost, bridge, leaveJobs);
+      }
+      tab = "jobs";
+      originalApp.inert = true;
+      jobsUI.open(view, day);
+    } catch (error) {
+      tab = previous;
+      originalApp.inert = false;
+      jobsHost.hidden = true;
+      console.error("ジョブ画面を開けませんでした",error);
+      showToast("ジョブを開けませんでした。再読み込みしてください。");
+    } finally {
+      openingJobs = false;
+    }
+  }
+};
 
 window.HabitUI = { renderToday, openDay: k => { selDay = k; stripFocus = true; }, renderRewardCard, renderHabitStats, renderRoutineStats, renderStatsOverview, updateQuestBadge: () => updateQuestBadge() };
 if (["today", "status", "stats"].includes(tab)) render();

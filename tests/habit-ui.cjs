@@ -53,7 +53,7 @@ function seedRecords() {
   // 1) 起動すると今日タブ。5トラック連動の初期習慣と読書・はじめてボーナス100G。予定・記録タブはない
   assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'today');
   assert.equal(await p.locator('#today-view .hb-card').count(), 6);
-  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'status', 'stats']);
+  assert.deepEqual(await p.locator('.tab-btn').evaluateAll(b => b.map(x => x.dataset.tab)), ['today', 'jobs', 'status', 'stats']);
   assert.equal(await p.locator('#gcal-open').count(), 0);
   assert.equal(await balance(), 100);
   assert.match(await p.locator('.hb-card', { hasText: '専門医勉強' }).innerText(), /6日/);

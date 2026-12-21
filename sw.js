@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v103";
+const CACHE = "weekly-quest-v104";
 const ASSETS = [
   "./tracker.html",
   "./css/private-sync.css",
@@ -70,6 +70,28 @@ const ASSETS = [
   "./css/reading.css",
   "./js/reading-core.mjs",
   "./js/reading-ui.mjs",
+  "./js/jobs-model.mjs",
+  "./js/jobs-stats.mjs",
+  "./js/jobs-ui.mjs",
+  "./css/jobs.css",
+  "./fonts/outfit.woff2",
+  "./fonts/noto.woff",
+  "./img/jobs/bg-today.webp",
+  "./img/jobs/bg-doc.webp",
+  "./img/jobs/bg-tr.webp",
+  "./img/jobs/bg-mu.webp",
+  "./img/jobs/bg-sc.webp",
+  "./img/jobs/bg-li.webp",
+  "./img/jobs/job-doc.webp",
+  "./img/jobs/job-tr.webp",
+  "./img/jobs/job-mu.webp",
+  "./img/jobs/job-sc.webp",
+  "./img/jobs/job-li.webp",
+  "./img/jobs/job-doc-r3.webp",
+  "./img/jobs/job-tr-r4.webp",
+  "./img/jobs/job-mu-r3.webp",
+  "./img/jobs/job-sc-r3.webp",
+  "./img/jobs/job-li-r2.webp",
 ];
 
 self.addEventListener("install", e => {
