@@ -7,6 +7,7 @@ import {
 // アイコンは 24 × 24 の共通座標で描く。
 const LINES = {
   plus: 'M12 5v14M5 12h14',
+  bag: 'M4 8h16l1 12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 10V7a4 4 0 0 1 8 0v3',
   flag: 'M5 22V4m0 1q4-4 8-1t8-1v10q-4 4-8 1t-8 1',
   sun: 'M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   repeat: 'M20 8h-13a4 4 0 0 0-4 4m13-8 4 4-4 4M4 16h13a4 4 0 0 0 4-4m-13 8-4-4 4-4',
@@ -265,11 +266,11 @@ export async function mountJobs(host, bridge, navigate) {
         <i></i>${j.R[i]}${i === ri ? icon('arrow',12) : ''}
       </span>`).join('');
   }
-  function hubButton() {
-    return `<button class="hub" data-hub>
-      ${crest(19)}<span>総合育成・ショップ</span>
-      <small></small>${icon('arrow',15)}
-    </button>`;
+  function rewardButtons() {
+    return `<div class="reward-links">
+      <button data-shop>${icon('bag',18)}<span>ショップ</span><small></small></button>
+      <button data-quests>${icon('flag',18)}<span>クエスト</span><small></small>${icon('arrow',14)}</button>
+    </div>`;
   }
   function jobDetail(j) {
     return `
@@ -301,7 +302,7 @@ export async function mountJobs(host, bridge, navigate) {
             `<button data-growth="${j.id}" data-stat="${k}">
               ${label}<b>${value}</b>${icon(glyph,23)}<span><i></i></span>
             </button>`).join('')}</div>
-          ${hubButton()}
+          ${rewardButtons()}
           <div class="skills"></div>
           <footer class="record-footer">
             <button data-top="${j.id}">上に戻る${icon('arrow',15)}</button>
@@ -337,9 +338,9 @@ export async function mountJobs(host, bridge, navigate) {
       <section class="page overview" style="${theme(GENERAL)}" aria-label="すべてのジョブ">
         <header class="page-title">
           <div><span class="eyebrow">ALL JOBS</span><h1>ぜんぶ</h1></div>
-          <button class="mode" data-manage="all">割り当て ${icon('list',16)}</button><div class="sum"><small>合計レベル</small><b id="total-lv"></b></div>
+          <button class="mode" data-manage="all">割り当て ${icon('list',16)}</button>
         </header>
-        ${hubButton()}
+        ${rewardButtons()}
         <div class="job-list">
           ${JOBS.map(j => `
             <button class="job-link" data-link="${j.id}" style="${theme(j)}">
@@ -355,13 +356,9 @@ export async function mountJobs(host, bridge, navigate) {
       </section>`;
   }
 
-  function refreshSummary() {
-    $('#total-lv').textContent = JOBS.reduce((s,j) => s + progress(j).lv,0);
-    if (view === 'stats') renderStats();
-  }
   function refreshAll() {
     JOBS.forEach(refreshJob);
-    refreshSummary();
+    if (view === 'stats') renderStats();
   }
 
   // ランクの確認と、セーブデータに触れない昇格プレビュー。
@@ -460,19 +457,19 @@ export async function mountJobs(host, bridge, navigate) {
       </section>`;
   }
   function showScope(c) {
-    const choice = (id,name,glyph,color,group=false) => `
-      <button data-scope="${id}" aria-pressed="${c.scope===id}" class="${group?'job-choice':''}" style="--tint:${color}">
+    const choice = (id,name,glyph,job,group=false) => `
+      <button data-scope="${id}" aria-pressed="${c.scope===id}" class="${group?'job-choice':''}" style="${theme(job)};--tint:var(--a)">
         ${icon(glyph,17)}<span>${escapeText(name)}</span>${c.scope===id?icon('check',17):''}
       </button>`;
-    showDialog(GENERAL,`
+    showDialog(c.theme,`
       <div class="eyebrow">STATISTICS</div>
       <h2 id="dialog-title">集計する習慣</h2>
-      ${choice('all','すべての習慣','grid',GENERAL.a,true)}
-      ${JOBS.map(j=>choice('job:'+j.id,j.name,j.badge,c.tint(j),true)+
-        entriesFor(j,'habit').map(i=>choice('item:'+i.id,i.name,i.glyph,c.color.get(i.id))).join('')).join('')}`,'stat-choices');
+      ${choice('all','すべての習慣','grid',GENERAL,true)}
+      ${JOBS.map(j=>choice('job:'+j.id,j.name,j.badge,j,true)+
+        entriesFor(j,'habit').map(i=>choice('item:'+i.id,i.name,i.glyph,j)).join('')).join('')}`,'stat-choices');
   }
-  function showStatGuide() {
-    showDialog(GENERAL,`
+  function showStatGuide(c) {
+    showDialog(c.theme,`
       <div class="eyebrow">STATISTICS</div>
       <h2 id="dialog-title">記録の見方</h2>
       <h3>いまの連続と最長</h3>
@@ -482,7 +479,7 @@ export async function mountJobs(host, bridge, navigate) {
       <h3>カレンダーとグラフの達成率</h3>
       <p>その日の予定に対する達成件数で、今日の残りの予定も含みます。週に何回と決めた習慣や曜日外の記録は、できた日だけ加えます。日付を押すとその日の内訳を確認できます。</p>
       <h3>獲得XPと時間</h3>
-      <p>ジョブXPは育成の経験値とは別に計算します。全体とジョブのXPにはタスク、ステップ、日課とアーカイブ済みの記録も含めます。時間には途中までの分数と連携先で記録した時間を含めます。レベルは期間末の値で、期間中に上がった場合は変化を矢印で示します。</p>`,'stat-guide');
+      <p>全体とジョブのXPにはタスク、ステップ、日課とアーカイブ済みの記録も含めます。時間には途中までの分数と連携先で記録した時間を含めます。レベルは期間末の値で、期間中に上がった場合は変化を矢印で示します。</p>`,'stat-guide');
   }
   function statScores(c,r) {
     const m=statRecords(c,r);
@@ -585,7 +582,7 @@ export async function mountJobs(host, bridge, navigate) {
       }
       stats.push(`<div style="--tint:${color}">${icon(i.glyph,17)}<span>${escapeText(i.name)}</span><b>${text}</b></div>`);
     }
-    showDialog(c.job||GENERAL,`
+    showDialog(c.theme,`
       <div class="eyebrow">${k.slice(0,4)}　/　DAILY LOG</div>
       <h2 id="dialog-title">${statDate(k)}</h2>
       <div class="log-totals">${totals.count}件達成　${durationText(totals.minutes)}　+${round(totals.xp)} XP</div>
@@ -605,7 +602,7 @@ export async function mountJobs(host, bridge, navigate) {
             `週目標　${thisWeek(c.chosen,r.last)} / ${c.chosen.weekly}回` :
             t.minutes || c.list.some(i=>i.unit==='minute') ? durationText(t.minutes) : t.count+'件達成'}</span></div>
         <div class="job-share">
-          ${jobs.filter(j=>t.jobs[j.id].xp>0).map(j=>`<i style="flex:${t.jobs[j.id].xp};background:${c.tint(j)}"></i>`).join('')}
+          ${jobs.filter(j=>t.jobs[j.id].xp>0).map(j=>`<i style="flex:${t.jobs[j.id].xp};${theme(j)}"></i>`).join('')}
         </div>
         ${!c.chosen ? `<div class="kind-totals">
           <span>タスク <b>${t.tasks}</b>件</span><span>ステップ <b>${t.steps}</b></span>
@@ -619,7 +616,7 @@ export async function mountJobs(host, bridge, navigate) {
           const rank=RANK_LEVELS.filter(n=>n<=jobLevel).length-1;
           const detail=x.minutes ? durationText(x.minutes) : '活動 '+x.active+'日';
           const title=c.chosen ? c.chosen.name : j.name;
-          return `<div class="job-progress" style="--tint:${c.tint(j)}">
+          return `<div class="job-progress" style="${theme(j)};--tint:${c.tint(j)}">
             <button class="profile" data-link="${j.id}" aria-label="${j.name}のジョブを開く">
               <img src="${imageURL(heroFor(j,rank))}" alt="">
             </button>
@@ -686,7 +683,7 @@ export async function mountJobs(host, bridge, navigate) {
       ['やめたいこと',routines.filter(i=>i.avoid)]
     ];
     const row = i => {
-      const color=i.avoid ? '#87dbae' : c.color.get(i.id) || c.tint(jobById(i.job));
+      const color=c.color.get(i.id) || c.tint(jobById(i.job));
       return `<details class="item-track" data-track="${i.id}" style="--tint:${color}">
         <summary class="day-matrix">
           <b>${icon(i.glyph,15)}<span>${escapeText(i.name)}</span>${icon('arrow',11)}</b>
@@ -738,7 +735,10 @@ export async function mountJobs(host, bridge, navigate) {
     const r=statRange(statsUI.period,statsUI.anchor || day);
     const bins=statBins(r).map(b=>({...b,...statTotals(c,b.start,b.end)}));
     report={c,r,bins,selected:bins.findIndex(b=>b.start<=r.last && b.end>=r.last)};
-    statsPage.style.setProperty('--tint',c.accent);
+    // 統計の背景と下部タブも、絞り込み先のジョブと同期する。
+    statsPage.dataset.job = c.theme.id;
+    statsPage.style.cssText = theme(c.theme) + ';--tint:' + c.accent;
+    paintWorld(WORLDS.indexOf(c.theme));
     statsPage.innerHTML=`
       ${statHead(c,r)}
       ${statGrowth(c,r)}
@@ -759,7 +759,7 @@ export async function mountJobs(host, bridge, navigate) {
     const d=b.dataset;
     const {c,r}=report;
     if ('scopePicker' in d) return showScope(c);
-    if ('statGuide' in d) return showStatGuide();
+    if ('statGuide' in d) return showStatGuide(c);
     if (d.inspect) return inspectStatDay(c,d.inspect);
     if ('statTop' in d) return toJobTop(statsPage);
     if (d.metric || d.bucket!==undefined) {
@@ -904,7 +904,7 @@ export async function mountJobs(host, bridge, navigate) {
     showDialog(j, `
       <div class="eyebrow">JOBS</div><h2 id="dialog-title">ジョブの割り当て</h2>
       <p>タスクは名前・ステップ・アイコンから自動で振り分けます。ジョブを選ぶと所属を固定できます。</p>
-      <p>所属を変えると過去の記録も移ります。総合育成の経験値とゴールドは変わりません。</p>
+      <p>所属を変えると過去の記録とジョブXPも移ります。ゴールドは変わりません。</p>
       ${groups || '<p>タスクや習慣を追加すると、ここで所属を変更できます。</p>'}
       <button class="action" data-confirm-jobs>${groups?'保存':'閉じる'}</button>`,'assignments');
   }
@@ -921,7 +921,8 @@ export async function mountJobs(host, bridge, navigate) {
     }
     if (d.manage) showAssignments(jobById(d.manage) || GENERAL);
     else if (d.top) toJobTop(pages[current]);
-    else if ('hub' in d) navigate('hub');
+    else if ('shop' in d) bridge.openShop();
+    else if ('quests' in d) bridge.openQuests();
     else if (d.add) {
       if (!overlay.hidden) dismiss();
       bridge.act({action:'add', kind:d.type, job:d.add, day:day, avoid:'avoid' in d});
@@ -948,8 +949,11 @@ export async function mountJobs(host, bridge, navigate) {
     const oldItems = items;
     const prior = progress;
     ({items, today:day} = next);
-    for (const label of $$('.hub small')) {
-      label.textContent = (next.ready ? `報酬 ${next.ready}件　` : '') + round(next.gold) + ' G';
+    for (const label of $$('[data-shop] small')) {
+      label.textContent = round(next.gold) + ' G';
+    }
+    for (const label of $$('[data-quests] small')) {
+      label.textContent = next.ready ? `${next.ready}件` : '';
     }
     readStats(next);
     refreshAll();
@@ -975,10 +979,15 @@ export async function mountJobs(host, bridge, navigate) {
   }
   function open(next, jobId) {
     const same = next === view && !host.hidden;
+    if (next === 'stats' && !same) {
+      // ジョブからはその職の集計へ。「ぜんぶ」からは全体を表示する。
+      const source = jobId || (!host.hidden && view === 'jobs' ? WORLDS[current].id : '');
+      if (source) statsUI.scope = source === 'all' ? 'all' : 'job:' + source;
+    }
     host.hidden = false;
     measuredWidth = 0;
     // 初回表示とタブ切り替えのどちらでも、選択した画面を一度だけ描画する。
-    const target = jobId ? WORLDS.findIndex(j => j.id === jobId) : current;
+    const target = next === 'jobs' && jobId ? WORLDS.findIndex(j => j.id === jobId) : current;
     view = next;
     sync();
     selectView(next, target);
@@ -1122,7 +1131,6 @@ export async function mountJobs(host, bridge, navigate) {
       measure();
     } else {
       statsPage.scrollTop = 0;
-      paintWorld(0);
     }
   }
   function step(delta) {

@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
   await sauna.locator('.shop-btn').click();
   assert.match(await p.locator('.uid-box').innerText(), /サウナに行く.*700G/);
   await p.locator('.uid-box .uid-ok').click();
-  assert.match(await p.locator('#hb-sheet .hb-pill').innerText(), /1,300/);
+  assert.match(await p.locator('#hb-sheet .hb-sheet-head .hb-pill').innerText(), /1,300/);
   assert.match(await p.locator('#hb-sheet .shop-row', { hasText: 'サウナに行く' }).innerText(), /所持 1枚/);
   assert.ok(await p.locator('#hb-sheet .shop-row', { hasText: '買い物チケット' }).locator('.shop-btn').isDisabled(), 'not enough gold');
 
@@ -109,13 +109,14 @@ const server = http.createServer((req, res) => {
   await p.locator('#hb-sheet .btn-secondary', { hasText: '削除' }).click();
   await p.locator('.uid-box .uid-ok').click();
   assert.equal(await p.locator('#hb-sheet .shop-row', { hasText: '映画を観る' }).count(), 0);
-  assert.match(await p.locator('#hb-sheet .tk-link').innerText(), /1枚/);
+  assert.match(await p.locator('#hb-sheet .rw-tk').innerText(), /1枚/);
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
 
-  // 6) ジョブ内の育成画面からもチケットを開ける
+  // 6) ジョブから直接ショップを開き、残ったチケットを確認
   await p.locator('[data-tab="jobs"]').click();
-  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
-  await p.locator('#status-view .rw-tk').click();
+  await p.locator('#weekly-jobs .job[data-id="doc"] [data-shop]').click();
+  await p.locator('#hb-sheet .rw-tk').click();
+  assert.equal(await p.locator('#status-view').count(), 0);
   assert.match(await p.locator('#hb-sheet .tk-row').innerText(), /映画を観る/);
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
 

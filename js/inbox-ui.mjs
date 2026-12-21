@@ -29,15 +29,10 @@ function dateObj(key) { const [y, m, d] = key.split("-").map(Number); return new
 
 // 届いた行を記録する。戻り値: {english, tasks}(記録した件数)
 function apply(p, today) {
-  const before = snapshotLevels();
-  let gained = 0;
   p.english.forEach(e => {
     const d = dateObj(e.date), wk = getWeekKey(d), dk = DAY_KEYS[(d.getDay() + 6) % 7];
     records[wk] = records[wk] || {}; records[wk][dk] = records[wk][dk] || {};
-    const prev = records[wk][dk].english;
-    const next = I.mergeEnglish(prev, e);
-    gained += xpForRecord(next) - xpForRecord(prev);
-    records[wk][dk].english = next;
+    records[wk][dk].english = I.mergeEnglish(records[wk][dk].english, e);
   });
   if (p.english.length) persist();
   if (p.tasks.length) {
@@ -59,7 +54,6 @@ function apply(p, today) {
     render();
     const msg = [p.english.length ? `英語学習 ${p.english.length}件` : "", p.tasks.length ? `タスク ${p.tasks.length}件` : ""].filter(Boolean).join("・");
     showToast(`🤖 AI受け取り箱から ${msg} を記録しました`);
-    if (gained > 0) checkLevelUp(before, gained);
   }
   return { english: p.english.length, tasks: p.tasks.length };
 }
