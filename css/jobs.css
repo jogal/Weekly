@@ -2,9 +2,9 @@
 :host {
   --num: "Weekly Outfit", "Helvetica Neue", Arial, sans-serif;
   --jp: "Weekly Noto", "Noto Sans JP", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
-  --base: #19162f;
-  --a: #ffac90;
-  --spot: #ff6e71;
+  --base: #1c1535;
+  --a: #d5b4ff;
+  --spot: #b080ff;
   --side: 22px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: 0px;
@@ -580,18 +580,76 @@ svg { display: block; flex-shrink: 0; }
 }
 #dialog .eyebrow { color: var(--a); }
 #dialog h2 { font-size: 23px; margin-top: 6px; font-weight: 600; }
-.ladder { margin: 20px 0; }
-.ladder > div {
+#dialog.ranks {
+  padding: 0 14px 14px;
+  background: linear-gradient(160deg, var(--wash),var(--base) 64%);
+}
+.wardrobe {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  margin: 0 -14px;
+  height: clamp(172px,26dvh,245px);
+}
+.wardrobe-bg, .wardrobe::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center 42% / cover;
+}
+.wardrobe::after {
+  content: "";
+  background:
+    linear-gradient(90deg,color-mix(in srgb,var(--wash) 94%,transparent),transparent 88%),
+    linear-gradient(transparent 54%,var(--base));
+}
+.wardrobe-info { width: 51%; padding-left: 18px; text-shadow: 0 1px 6px #0007; }
+.wardrobe-info .eyebrow { font: 500 11px var(--jp); letter-spacing: .08em; }
+.wardrobe-info .eyebrow::after { display: none; }
+#dialog.ranks h2 { font-size: clamp(18px,5.4vw,23px); line-height: 1.35; margin-bottom: 7px; }
+.wardrobe-info small { font-size: 11px; color: #fffd; }
+.wardrobe-hero { position: absolute; left: 69%; transform: translateX(-50%); height: 94%; max-width: 56%; object-fit: contain; }
+.pose-switch {
+  display: grid;
+  grid-template-columns: .72fr 1fr 1fr 1fr;
+  gap: 2px;
+  background: #0003;
+  border: 1px solid #ffffff18;
+  padding: 3px;
+  border-radius: 14px;
+}
+.pose-switch button {
+  min-height: 36px;
+  text-align: center;
+  font-size: clamp(10px,3vw,12px);
+  color: #fffd;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+.pose-switch [aria-pressed=true] { color: white; background: linear-gradient(120deg,var(--p1),var(--p2)); }
+.ladder { margin: 9px 0; }
+.ladder button {
+  min-height: clamp(40px,5.6dvh,46px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 12px;
   font: 400 14px/1.5 var(--num),var(--jp);
   color: #fffc;
 }
-.ladder .active { border-radius: 14px; color: var(--a); background: #ffffff14; }
-.ladder b { font-weight: 500; flex: 1; }
-.ladder span { font-size: 11px; }
+.ladder button[aria-pressed=true] {
+  color: var(--a);
+  background: color-mix(in srgb,var(--a) 12%,transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--a) 30%,transparent);
+}
+.ladder svg { width: 19px; }
+.ladder b { flex: 1; font: 500 clamp(12px,3.55vw,14px) var(--jp); }
+.ladder span { font-size: 11px; color: var(--a); }
+.ladder em { width: 44px; text-align: right; font: 300 15px var(--num); }
+.ranks .action { height: 44px; }
 .action {
   text-align: center;
   background: linear-gradient(110deg,var(--p1),var(--p2));
@@ -606,6 +664,7 @@ svg { display: block; flex-shrink: 0; }
   font-weight: 500;
 }
 #dialog p { font-size: 11px; text-align: center; color: #fffc; margin-top: 12px; }
+#dialog .pose-hint { margin-top: 8px; color: #fffe; line-height: 1.5; }
 .promotion { text-align: center; }
 .promo-bg, .promotion::before { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; }
 .promotion::before { content: ""; z-index: -1; background: linear-gradient(transparent 15%, var(--base) 68%); }
@@ -702,12 +761,8 @@ svg { display: block; flex-shrink: 0; }
   opacity: .82;
   transition: width .35s;
 }
-.costume-note { font-size: 12px; text-align: center; margin: 0 0 12px; color: var(--a); }
 #dialog { min-width: 0; overscroll-behavior: contain; }
 #overlay { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,auto); }
-#dialog .ladder > div { padding: 10px 6px; gap: 7px; }
-#dialog .ladder b { white-space: nowrap; font-size: clamp(12px,3.55vw,14px); }
-#dialog .ladder .active { padding-inline: 8px; }
 #dialog.promotion { overflow-x: hidden; }
 .abilities {
   margin-top: 20px;

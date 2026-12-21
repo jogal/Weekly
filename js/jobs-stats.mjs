@@ -1,16 +1,14 @@
-// ランクの位置は0始まり。unlock で衣装が切り替わる。
+// ランクの位置は0始まり。通常と達成日の立ち絵は同じランクの衣装を使う。
 export const JOBS = [
   {
     id: 'doc', no: '01', name: '医師', en: 'DOCTOR', bg: 'bg-doc.webp', hero: 'job-doc.webp',
-    reward: 'job-doc-r3.webp', unlock: 2,
     R: ['研修医','専攻医','専門医','指導医','名医'],
     st: [['知識',1,'book'],['臨床',1,'pulse'],['研究',1,'flask']],
-    a: '#ffac90', a2: '#ffb09b', p1: '#9d375f', p2: '#4d3588', base: '#19162f',
-    glass: '#211c40a8', ink: '#fff', wash: '#201838', spot: '#ff6e71', badge: 'stethoscope'
+    a: '#d5b4ff', a2: '#e3caff', p1: '#7440b0', p2: '#483384', base: '#1c1535',
+    glass: '#241543b8', ink: '#fff', wash: '#23123e', spot: '#b080ff', badge: 'stethoscope'
   },
   {
     id: 'tr', no: '02', name: 'トレーニー', en: 'TRAINEE', bg: 'bg-tr.webp', hero: 'job-tr.webp',
-    reward: 'job-tr-r4.webp', unlock: 3,
     R: ['ビギナー','トレーニー','アスリート','ビルダー','鉄人'],
     st: [['筋力',1,'dumbbell'],['持久',1,'flame'],['回復',1,'heart']],
     a: '#ffb36a', a2: '#ffbb75', p1: '#b53520', p2: '#661924', base: '#1c1015',
@@ -18,15 +16,13 @@ export const JOBS = [
   },
   {
     id: 'mu', no: '03', name: '演奏者', en: 'PLAYER', bg: 'bg-mu.webp', hero: 'job-mu.webp',
-    reward: 'job-mu-r3.webp', unlock: 2,
     R: ['練習生','セッションマン','バンドマン','ソリスト','巨匠'],
     st: [['技術',1,'tuning'],['耳',1,'wave'],['表現',1,'music']],
-    a: '#ffda86', a2: '#ffe097', p1: '#2356a2', p2: '#1f3163', base: '#081429',
-    glass: '#071936b0', ink: '#fff', wash: '#091d40', spot: '#ebb342', badge: 'music'
+    a: '#89c9ff', a2: '#addbff', p1: '#1a62b8', p2: '#193e81', base: '#081830',
+    glass: '#071e43b0', ink: '#fff', wash: '#091d40', spot: '#4ca4ff', badge: 'music'
   },
   {
     id: 'sc', no: '04', name: '知識人', en: 'SCHOLAR', bg: 'bg-sc.webp', hero: 'job-sc.webp',
-    reward: 'job-sc-r3.webp', unlock: 2,
     R: ['学徒','読書家','教養人','知識人','賢人'],
     st: [['英語',1,'globe'],['読書',1,'book'],['教養',1,'library']],
     a: '#ffdb75', a2: '#ffe691', p1: '#915313', p2: '#603610', base: '#241907',
@@ -34,7 +30,6 @@ export const JOBS = [
   },
   {
     id: 'li', no: '05', name: '生活者', en: 'LIFE', bg: 'bg-li.webp', hero: 'job-li.webp',
-    reward: 'job-li-r2.webp', unlock: 1,
     R: ['ひとり暮らし','暮らし上手','整える人','達人','仙人'],
     st: [['体調',1,'heart'],['暮らし',1,'home'],['余裕',1,'leaf']],
     a: '#ffe59c', a2: '#175944', p1: '#277254', p2: '#16555a', base: '#102e29',
@@ -47,6 +42,13 @@ export const GENERAL = {
 };
 export const WORLDS = [GENERAL, ...JOBS];
 export const RANK_LEVELS = [1, 10, 20, 30, 40];
+export const POSES = { idle:'通常', routine:'日課全達成', habit:'習慣達成', task:'タスク完了' };
+
+export function heroFor(j, ri, pose = 'idle') {
+  if (pose !== 'idle') return `poses/${j.id}-r${ri+1}-${pose}.webp`;
+  return ri === 0 ? j.hero : `job-${j.id}-r${ri+1}.webp`;
+}
+
 export const STEP = 240;
 
 export const KINDS = { task:'タスク', habit:'習慣', routine:'日課' };
@@ -165,6 +167,7 @@ export function jobStats({today: day, items, records}) {
   function progress(j) {
     if (growth.has(j.id)) return growth.get(j.id);
     let total = 0;
+    let completedTask = false, completedHabit = false;
     const stats = j.st.map(([,base]) => ({value:base,current:0}));
     const counts = {};
     const skills = {};
@@ -174,7 +177,9 @@ export function jobStats({today: day, items, records}) {
       if (item.kind === 'task') {
         n = Number(!!item.doneOn);
         total += n * item.xp + STEP_XP * item.steps.filter(s => s.doneOn).length;
+        if (item.doneOn === day) completedTask = true;
       } else {
+        if (item.kind === 'habit' && itemLog(item, day)?.done) completedHabit = true;
         for (const row of Object.values(records)) {
           if (row[item.id]?.done) {
             total += row[item.id].xp;
@@ -193,7 +198,12 @@ export function jobStats({today: day, items, records}) {
     const lv = 1 + Math.floor(total / STEP);
     const xp = total % STEP;
     const ri = Math.max(0,RANK_LEVELS.filter(n => lv >= n).length - 1);
-    const result = {lv,xp,left:STEP-xp,ri,rank:j.R[ri],pct:xp/STEP,counts,skills,stats};
+    // 「今日」の日課カウントと同じく、やめたいことを除く。日課がない日は全達成にしない。
+    const routines = entriesFor(j,'routine',day).filter(item => !item.avoid);
+    const allDone = routines.length > 0 && routines.every(item => itemLog(item,day)?.done);
+    // 当日の記録から毎回判定する。衣装だけが累計XPで決まる。
+    const pose = completedTask ? 'task' : completedHabit ? 'habit' : allDone ? 'routine' : 'idle';
+    const result = {lv,xp,left:STEP-xp,ri,rank:j.R[ri],pose,pct:xp/STEP,counts,skills,stats};
     growth.set(j.id,result);
     return result;
   }
