@@ -192,38 +192,6 @@ async function pickEx(page,ex){
   const missingBoth=await pageAt(390,{},true,true);
   assert.match(await missingBoth.locator('.monk-sprite').getAttribute('src'),/monk_lv1x2/);
   await missingBoth.context().close();
-  // Weekly's status card and expanded viewer use the new two-frame drawing.
-  await p.context().setOffline(false);
-  await p.goto(base+'/tracker.html');
-  await p.evaluate(()=>{
-    // Render the normal status UI; its sprite selection is checked for every tier below.
-    renderStatus();
-  });
-  for(const [i,tier] of [1,10,20,30,40].entries()){
-    await p.setViewportSize({width:[320,375,390,430,1024][i],height:844});
-    await p.evaluate(t=>setHeroSprite(document.querySelector('.hero-compact .hero-sprite'),
-      {key:'monk',primary:'monk',tier:t}),tier);
-    const hero=p.locator('.hero-compact .hero-sprite');
-    await p.waitForFunction(t=>{
-      const img=document.querySelector('.hero-compact .hero-sprite');
-      return img.complete&&img.naturalWidth>0&&img.src.endsWith(`lv${t}.webp`);
-    },tier);
-    await checkBreathing(hero);
-    assert.ok(Math.abs(await hero.evaluate(img=>img.offsetWidth/img.closest('.hero-sprite-clip').offsetWidth)-2)<.02);
-    await p.locator('.hero-compact .hero-sprite-box').click();
-    await p.waitForFunction(()=>{
-      const img=document.querySelector('#hero-zoom img');
-      return img.complete&&img.naturalWidth>0&&img.classList.contains('monk-idle');
-    });
-    const frameRatio=await p.locator('#hero-zoom img').evaluate(img=>img.offsetWidth/img.closest('.hero-sprite-clip').offsetWidth);
-    assert.ok(Math.abs(frameRatio-2)<.02);
-    assert.ok(await p.locator('#hero-zoom .hero-sprite-clip').evaluate(e=>{
-      const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;
-    }));
-    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    if(shots&&tier===20)await p.screenshot({path:path.join(shots,'weekly-zoom.png')});
-    await p.locator('#hero-zoom').click();
-  }
   assert.deepEqual(errors,[]);
   await browser.close();server.close();
   console.log('Monk actions: punch/flex, idle timer, spam, reduced motion, background, offscreen, detach, milestone, all tiers, storage and offline passed.');

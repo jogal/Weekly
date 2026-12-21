@@ -2,21 +2,6 @@
 #app { max-width:480px; overflow:hidden; }
 #app > [hidden] { display:none !important; }
 #weekly-jobs { flex:1; min-height:0; min-width:0; }
-#app[data-screen="hub"] #content { padding-top:env(safe-area-inset-top); }
-.hub-title {
-  position:sticky;
-  top:-8px;
-  display:grid;
-  grid-template-columns:1fr auto 1fr;
-  align-items:center;
-  z-index:4;
-  color:var(--txt);
-  background:var(--bg);
-  padding:0 0 8px;
-  margin-bottom:8px;
-}
-.hub-title h1 { margin:0; font-size:17px; }
-#hub-back { justify-self:start; background:none; border:0; color:var(--gold); min-height:44px; font-size:14px; cursor:pointer; }
 #today-view .hb-main .hb-name {display:inline;}
 #today-view .hb-day {flex-shrink:0;}
 @media(min-width:570px) {
@@ -122,9 +107,9 @@ body #app[data-screen="today"] {
 #today-view .hb-card:not(.done) .hb-glyph { color:#eef0ff; }
 #today-view .td-check { border-color:#ffffff57; }
 #today-view .td-addstep .field-input { background:#11162d; }
-#today-view, #status-view { scrollbar-width:thin; scrollbar-color:#ffffff30 transparent; }
-#today-view::-webkit-scrollbar, #status-view::-webkit-scrollbar { width:4px; }
-#today-view::-webkit-scrollbar-thumb, #status-view::-webkit-scrollbar-thumb { background:#ffffff30; border-radius:4px; }
+#today-view { scrollbar-width:thin; scrollbar-color:#ffffff30 transparent; }
+#today-view::-webkit-scrollbar { width:4px; }
+#today-view::-webkit-scrollbar-thumb { background:#ffffff30; border-radius:4px; }
 @media (max-width:355px) {
   #app-title > span:last-child { gap:1px; }
   #app-title .icon-btn { width:38px; min-width:38px; }

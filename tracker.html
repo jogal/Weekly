@@ -72,88 +72,6 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 .section-label { font-size:11px; color:var(--dim); margin:16px 4px 8px; font-weight:600;
   font-family:var(--cond); letter-spacing:.3em; text-transform:uppercase; }
 
-/* Status / Level page */
-#status-view { flex:1; overflow-y:auto; padding:14px 12px; }
-.hero-card { background:var(--panel); color:#fff; border:1px solid var(--line);
-  border-top:3px solid var(--green);
-  padding:18px; margin-bottom:14px; text-align:center;
-  position:relative; overflow:hidden; }
-.hero-card::after { display:none; }
-.hero-rank { font-size:11px; color:var(--green); font-weight:700; letter-spacing:.4em;
-  font-family:var(--cond); text-transform:uppercase; }
-.hero-level { font-size:44px; font-weight:700; line-height:1.1; margin:2px 0;
-  font-family:var(--cond); letter-spacing:.06em; }
-.hero-level small { font-size:15px; font-weight:500; color:var(--dim); letter-spacing:.2em; }
-.hero-sub { font-size:11px; color:var(--dim); letter-spacing:.08em; }
-.track-card { background:var(--panel); padding:14px; margin-bottom:12px;
-  border:1px solid var(--line); }
-.track-top { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
-.track-icon { width:38px; height:38px; border:1px solid var(--line); display:flex;
-  align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
-  filter:grayscale(1) brightness(1.6); }
-.track-name { font-weight:600; font-size:14px; letter-spacing:.06em; }
-.track-rank { font-size:11px; color:var(--gold); letter-spacing:.1em; }
-.track-lvl { margin-left:auto; text-align:right; }
-.track-lvl-num { font-size:26px; font-weight:600; line-height:1; font-family:var(--cond); }
-.track-lvl-lbl { font-size:9px; color:var(--faint); letter-spacing:.3em; font-family:var(--cond); }
-.xp-track { background:#120f0b; border:none; height:6px;
-  overflow:hidden; position:relative; padding:0; }
-.xp-fill { height:100%; transition:width .6s cubic-bezier(.3,1.2,.5,1); }
-/* Life Reset風のレベルバッジ＋ブロックXPバー */
-.hero-compact { flex-wrap:wrap; }
-.lv-box { position:relative; flex-basis:100%; margin-top:14px; border:1px solid #39332e;
-  background:#120f0b; padding:14px 14px 10px 0; }
-.lv-badge { position:absolute; left:-8px; top:-12px; background:var(--gold); color:#14100c;
-  padding:6px 14px 6px 12px; clip-path:polygon(0 0,100% 0,100% 72%,86% 100%,0 100%);
-  box-shadow:0 4px 12px rgba(0,0,0,.5); }
-.lv-badge b { display:block; font:700 34px/.9 var(--cond); }
-.lv-badge small { font:700 10px var(--cond); letter-spacing:.2em; }
-.lv-total { text-align:right; font:700 34px/1 var(--cond); letter-spacing:.02em; }
-.lv-total small { display:block; font-size:10px; font-weight:500; color:var(--dim);
-  letter-spacing:.1em; margin-top:2px; font-family:"Noto Sans JP",sans-serif; }
-.lv-seg { display:flex; gap:3px; margin:14px 0 6px 14px; }
-.lv-seg i { flex:1; height:12px; background:#29241e; }
-.lv-seg i.on { background:var(--gold); }
-.lv-seg i.half { background:linear-gradient(90deg,var(--gold) 50%,#29241e 50%); }
-.lv-next { text-align:center; font-size:11px; color:var(--dim); padding-left:14px; }
-.lv-next b { color:var(--txt); font-family:var(--cond); font-size:13px; }
-.lv-row { display:flex; align-items:center; gap:10px; margin-top:4px; }
-.lv-mini { background:var(--c); color:#14100c; font:700 18px/1 var(--cond); padding:4px 8px;
-  min-width:30px; text-align:center; clip-path:polygon(0 0,100% 0,100% 70%,80% 100%,0 100%); }
-.lv-mseg { flex:1; display:flex; gap:2px; }
-.lv-mseg i { flex:1; height:9px; background:#29241e; }
-.lv-mseg i.on { background:var(--c); }
-.xp-text { font-size:10px; color:var(--dim); text-align:right; margin-top:5px;
-  font-family:var(--cond); letter-spacing:.12em; }
-.decay-warn { font-size:11px; color:var(--red); font-weight:700; margin-top:8px;
-  background:rgba(255,85,85,.07); border:1px solid var(--red); padding:4px 8px; }
-.decay-soon { font-size:10px; color:var(--gold); margin-top:6px; }
-
-/* Level-up celebration overlay */
-#levelup-overlay { position:fixed; inset:0; z-index:500; display:none;
-  align-items:center; justify-content:center; background:rgba(8,8,10,.92); }
-.levelup-box { text-align:center; color:#fff; animation:lvlPop .5s cubic-bezier(.2,1.5,.4,1);
-  border-top:1px solid var(--green); border-bottom:1px solid var(--green);
-  padding:34px 46px; }
-.levelup-burst { font-size:13px; color:var(--green); font-weight:700; letter-spacing:.55em;
-  font-family:var(--cond); text-transform:uppercase; }
-.levelup-title { font-size:26px; font-weight:600; margin:8px 0 2px;
-  font-family:var(--cond); letter-spacing:.3em; color:var(--txt);
-  background:none; -webkit-background-clip:unset; -webkit-text-fill-color:var(--txt); }
-.levelup-cat { font-size:16px; font-weight:600; margin-top:10px; letter-spacing:.12em; }
-.levelup-lvl { font-size:66px; font-weight:700; margin:4px 0; font-family:var(--cond); }
-.levelup-tap { font-size:10px; color:rgba(255,255,255,.45); margin-top:20px;
-  letter-spacing:.3em; font-family:var(--cond); text-transform:uppercase; }
-@keyframes lvlPop { 0%{transform:scale(.6);opacity:0} 100%{transform:scale(1);opacity:1} }
-.confetti { position:absolute; width:3px; height:14px; top:-16px;
-  animation:fall linear forwards; }
-@keyframes fall { to { transform:translateY(105vh) rotate(200deg); opacity:.3; } }
-/* XP gain toast */
-#xp-toast { position:fixed; bottom:calc(120px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
-  background:var(--bg); color:var(--txt); border:1px solid var(--green);
-  padding:8px 20px; font-size:15px; font-weight:600; z-index:200; display:none;
-  font-family:var(--cond); letter-spacing:.16em; }
-
 /* Modals */
 .overlay { position:fixed; inset:0; background:rgba(8,8,10,.78);
   display:flex; align-items:center; justify-content:center; z-index:100; }
@@ -188,44 +106,6 @@ textarea.field-input { height:76px; resize:vertical; }
 #toast { position:fixed; bottom:calc(76px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
   background:var(--bg); color:#fff; border:1px solid var(--txt); padding:10px 20px;
   font-size:13px; z-index:200; display:none; }
-
-/* Hero character (dossier profile style) */
-.hero-sprite { width:auto; height:148px; display:block;
-  filter:saturate(.9) contrast(1.03); }
-/* 2-frame idle animation: the img holds both frames side by side, the clip
-   shows one frame, and the img steps left by exactly one frame width */
-.hero-sprite-clip { display:block; overflow:hidden; }
-.hero-sprite.anim2 { animation:heroStep 1s steps(1,end) infinite; }
-@keyframes heroStep { 50% { transform:translateX(-50%); } }
-.hero-sprite.monk-idle.anim2 { animation-duration:1.6s; }
-@media(prefers-reduced-motion:reduce) { .hero-sprite.monk-idle { animation:none; } }
-/* Tap-to-expand fullscreen viewer */
-.hero-compact .hero-sprite-box { cursor:pointer; }
-#hero-zoom { flex-direction:column; gap:12px; background:rgba(10,10,12,.96); cursor:pointer; }
-#hero-zoom .hero-sprite { height:min(56vh,460px); }
-#hero-zoom .hero-sprite.monk-idle { height:min(56vh,460px,108vw); }
-.hero-zoom-job { font-size:13px; color:var(--gold); letter-spacing:.3em;
-  font-family:var(--cond); text-transform:uppercase; }
-.hero-zoom-lvl { font-size:30px; font-weight:700; line-height:1; }
-.hero-zoom-hint { font-size:11px; color:var(--dim); margin-top:10px; }
-.hero-job { font-size:11px; color:var(--gold); letter-spacing:.3em; margin-bottom:4px;
-  font-family:var(--cond); text-transform:uppercase; }
-/* Compact side-by-side: character left, level+job+stats right */
-.hero-compact { display:flex; align-items:center; gap:14px; text-align:left; padding:14px; }
-.hero-compact .hero-sprite { margin:0; }
-.hero-compact .hero-sprite-box { flex-shrink:0;
-  border:1px solid var(--line); padding:6px; background:#120f0b; }
-.hero-compact::after { display:none; }
-.hero-info { flex:1; min-width:0; }
-.hero-info .hero-level { font-size:30px; margin:0; line-height:1; }
-.hero-info .hero-job { font-size:10px; margin:2px 0 7px; }
-.hero-info .hero-sub { font-size:10px; margin-top:6px; }
-.char-stat-row { display:flex; align-items:center; gap:6px; padding:2px 0; }
-.char-stat-lbl { font-size:11px; min-width:74px; }
-.char-stat-bar { flex:1; background:#120f0b; border:none; height:5px; padding:0; }
-.char-stat-fill { height:100%; }
-.char-stat-val { font-size:13px; font-weight:600; min-width:20px; text-align:right;
-  font-family:var(--cond); }
 
 /* Press feedback: flat dim instead of pixel shift */
 .nav-btn:active,.add-btn:active,.btn:active,.rec-btn:active,.mini-btn:active,
@@ -376,17 +256,18 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-note { font-size:11px; color:var(--dim); line-height:1.8; margin:8px 0 0; }
 .hb-archived-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
 .hb-archived-row span { flex:1; }
-/* rewards (育成) */
-.rw-top { display:flex; align-items:center; gap:10px; }
-.rw-gold { font:700 30px var(--cond); letter-spacing:.03em; color:#e4c690; }
-.rw-gold small { font-size:13px; color:var(--dim); margin-left:4px; }
-.rw-shield { margin-left:auto; font-size:12px; color:var(--dim); text-align:right; line-height:1.5; }
-.rw-today { font-size:11px; color:var(--dim); margin:4px 0 12px; }
-.rw-medals { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+/* ショップ・ごほうび */
+.rw-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
+.rw-shield { font-size:11px; color:var(--dim); }
+.rw-today { font-size:11px; color:var(--dim); margin-right:auto; }
+.rw-medals { display:flex; gap:6px; overflow-x:auto; margin:8px 0 4px; }
+.rw-medal { flex:none; }
 .rw-medal { display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:5px 9px; border-radius:999px;
   background:#ffffff06; border:1px solid var(--line); color:var(--dim); }
 .rw-shop { width:100%; }
-.rw-rules { font-size:10px; color:var(--faint); line-height:1.9; margin:10px 0 0; }
+.wallet-info { margin-top:12px; padding-top:5px; border-top:1px solid var(--line); }
+.rw-rules-toggle { min-height:40px; border:0; color:var(--gold); background:none; cursor:pointer; font-size:12px; }
+.rw-rules { font-size:11px; color:var(--faint); line-height:1.9; margin:10px 0 0; }
 .shop-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
 .shop-row:last-child { border-bottom:0; }
 .shop-ico { width:42px; height:42px; flex-shrink:0; border-radius:12px; display:grid; place-items:center; font-size:24px; background:#ffffff07; }
@@ -443,8 +324,6 @@ textarea.field-input { height:76px; resize:vertical; }
 .hb-top { flex-wrap:wrap; }
 .hb-wallet { flex-wrap:wrap; justify-content:flex-end; }
 .hb-pill.tk { border-color:#4b3f6b; background:#1b1828; }
-.rw-btns { margin-top:0; }
-.rw-btns .rw-tk { flex:0 0 auto; min-width:112px; }
 .tk-link { display:block; width:100%; text-align:left; margin:0 0 4px; padding:10px 12px; border-radius:12px;
   border:1px solid #4b3f6b; background:#1b1828; color:var(--txt); font:inherit; font-size:13px; cursor:pointer; }
 .wish-edit { display:inline-flex; align-items:center; min-height:32px; padding:0 2px; margin-top:2px; border:0; background:none;
@@ -459,9 +338,6 @@ textarea.field-input { height:76px; resize:vertical; }
 <link rel="stylesheet" href="css/weekly-theme.css">
 <link rel="stylesheet" href="css/reading.css">
 <link rel="stylesheet" href="css/refine.css">
-<link rel="stylesheet" href="css/street-bg.css">
-<link rel="stylesheet" href="css/hero-fx.css">
-<link rel="stylesheet" href="css/jazz-stage.css">
 <link rel="stylesheet" href="css/tracker.css">
 </head>
 <body data-app="tracker">
@@ -493,7 +369,6 @@ textarea.field-input { height:76px; resize:vertical; }
     <button type="button" class="menu-item" id="nl-open">🧠 Neuro Learn 自動同期</button>
     <button type="button" class="menu-item" id="inbox-open">🤖 AI受け取り箱</button>
     <button type="button" class="menu-item" id="private-sync-open">☁ Notion に進捗を同期</button>
-    <button type="button" class="menu-item" id="herofx-toggle" aria-pressed="true">🥋 キャラの演出：オン</button>
     <button type="button" class="menu-item" id="export-btn">💾 データを書き出す</button>
     <button type="button" class="menu-item" id="import-btn">📂 データを復元する</button>
     <div class="btn-row">
@@ -542,34 +417,12 @@ textarea.field-input { height:76px; resize:vertical; }
   </div>
 </div>
 
-<!-- Hero fullscreen viewer (tap character to open, tap anywhere to close) -->
-<div class="overlay" id="hero-zoom" style="display:none">
-  <span class="hero-sprite-clip"><img class="hero-sprite" alt=""></span>
-  <div class="hero-zoom-job"></div>
-  <div class="hero-zoom-lvl"></div>
-  <div class="hero-zoom-hint">タップで閉じる</div>
-</div>
-
 <div id="toast">✅ 保存しました</div>
-<div id="xp-toast"></div>
-<div id="levelup-overlay">
-  <div class="levelup-box">
-    <div class="levelup-burst">★ LEVEL UP ★</div>
-    <div class="levelup-title">レベルアップ！</div>
-    <div class="levelup-cat" id="lvl-cat"></div>
-    <div class="levelup-lvl" id="lvl-num"></div>
-    <div id="lvl-rank" style="font-size:13px;color:#be9440;font-weight:700;letter-spacing:.2em"></div>
-    <div class="levelup-tap">タップして閉じる</div>
-  </div>
-</div>
 
 <script src="js/ui-dialog.js"></script>
 <script src="js/ui-icons.js"></script>
-<script src="js/street-bg.js"></script>
-<script src="js/hero-fx.js"></script>
 <script>
 // ── Constants ────────────────────────────────────────────────────────────────
-const DAYS    = ["月","火","水","木","金","土","日"];
 const DAY_KEYS= ["mon","tue","wed","thu","fri","sat","sun"];
 
 const WORKOUT_PARTS = [
@@ -607,154 +460,18 @@ function getWeekKey(date){
   const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), dd=String(d.getDate()).padStart(2,"0");
   return `${y}-${m}-${dd}`;
 }
-function getWeekDates(wk){
-  const [y,m,d]=wk.split("-").map(Number);
-  return DAY_KEYS.map((_,i)=>new Date(y,m-1,d+i));
-}
 function el(tag,cls,html){
   const e=document.createElement(tag);
   if(cls)e.className=cls;
   if(html!==undefined)e.innerHTML=html;
   return e;
 }
-// ── XP / Level system ─────────────────────────────────────────────────────────
-// XP per completed task = 10 base + duration bonus (1xp/5min, max 20) + rating bonus (rating*2)
-// 評価の入力はなくなったが、過去の記録の評価ぶんはレベルが下がらないよう残している
-function xpForRecord(rec){
-  if(!rec?.done)return 0;
-  let xp=10;
-  if(rec.duration)xp+=Math.min(20,Math.floor((parseInt(rec.duration)||0)/5));
-  if(rec.rating)xp+=rec.rating*2;
-  return xp;
-}
-// Level curve: XP needed to REACH level L from start = 50 * L^1.6 (cumulative)
-// We invert to get level from total XP.
-function levelFromXP(totalXP){
-  let lvl=1;
-  while(totalXP>=xpToReach(lvl+1))lvl++;
-  return lvl;
-}
-function xpToReach(level){ // cumulative XP needed to be AT this level
-  if(level<=1)return 0;
-  return Math.round(50*Math.pow(level-1,1.6));
-}
-function levelProgress(totalXP){
-  const lvl=levelFromXP(totalXP);
-  const cur=xpToReach(lvl), next=xpToReach(lvl+1);
-  return { lvl, into:totalXP-cur, span:next-cur, pct:Math.round((totalXP-cur)/(next-cur)*100) };
-}
-// Life Reset風のブロック型XPバー。half=true のときは半分だけ埋まったマスも描く
-function xpBlocks(pct,n,half=true){
-  let h="";
-  for(let i=0;i<n;i++){
-    const v=(pct/100)*n-i;
-    h+=`<i class="${v>=1?"on":(half&&v>=0.5)?"half":""}"></i>`;
-  }
-  return h;
-}
-// Rank title based on level
-// RPG-style stat labels: each track becomes a stat
-const STAT_DEFS=[
-  {id:"workout",   label:"ちから"},
-  {id:"medicine",  label:"ちせい"},
-  {id:"instrument",label:"センス"},
-  {id:"english",   label:"ことば"},
-  {id:"cooking",   label:"たいりょく"},
-];
-function rankTitle(lvl){
-  if(lvl>=40)return "レジェンド";
-  if(lvl>=30)return "達人";
-  if(lvl>=20)return "エキスパート";
-  if(lvl>=12)return "上級者";
-  if(lvl>=6) return "中級者";
-  if(lvl>=3) return "見習い";
-  return "ビギナー";
-}
-// Compute total XP per category across all records
-function computeXP(){
-  const xp={};
-  ALL_CATS.forEach(c=>xp[c.id]=0);
-  // include legacy
-  xp["workout_core"]=0; xp["workout_full"]=0;
-  Object.keys(records).forEach(wk=>{
-    DAY_KEYS.forEach(dk=>{
-      const day=records[wk]?.[dk];
-      if(!day)return;
-      Object.keys(day).forEach(catId=>{
-        if(xp[catId]===undefined)xp[catId]=0;
-        xp[catId]+=xpForRecord(day[catId]);
-      });
-    });
-  });
-  return xp;
-}
-// Last completion date (Date object) per track ("workout" combined, or base cat id). null if never.
-function computeLastDone(){
-  const last={};  // trackId → Date
-  Object.keys(records).forEach(wk=>{
-    const dates=getWeekDates(wk);
-    DAY_KEYS.forEach((dk,di)=>{
-      const day=records[wk]?.[dk];
-      if(!day)return;
-      Object.keys(day).forEach(catId=>{
-        if(!day[catId]?.done)return;
-        const trackId=catId.startsWith("workout_")?"workout":catId;
-        const d=dates[di];
-        if(!last[trackId]||d>last[trackId])last[trackId]=d;
-      });
-    });
-  });
-  return last;
-}
-// ── Decay config ──
-const DECAY_GRACE_DAYS = 7;   // サボってもこの日数までは減らない
-const DECAY_PER_DAY    = 8;   // 猶予超過後、1日あたり減るXP（ゆるやか）
 function daysSince(date){
   if(!date)return 0;
   const today=new Date(); today.setHours(0,0,0,0);
   const d=new Date(date); d.setHours(0,0,0,0);
   return Math.floor((today-d)/(1000*60*60*24));
 }
-// Apply decay to a raw XP total given the last-done date.
-function applyDecay(rawXP, lastDate){
-  if(!lastDate||rawXP<=0)return {xp:rawXP, decayDays:0, lost:0};
-  const idle=daysSince(lastDate);
-  const decayDays=Math.max(0, idle-DECAY_GRACE_DAYS);
-  const lost=Math.min(rawXP, decayDays*DECAY_PER_DAY);
-  return { xp:Math.max(0,rawXP-lost), decayDays, lost, idle };
-}
-// Workout XP combined (all parts → one "筋トレ" track)
-function workoutTotalXP(xp){
-  return WORKOUT_CATS.reduce((a,c)=>a+(xp[c.id]||0),0)+(xp["workout_core"]||0)+(xp["workout_full"]||0);
-}
-// Overall total level = sum of all category levels
-function overallStats(xp){
-  let totalLvl=0, totalXP=0;
-  const tracks=getTracks(xp);
-  tracks.forEach(t=>{ totalLvl+=t.lvl; totalXP+=t.xp; });
-  return { totalLvl, totalXP, tracks };
-}
-// Build display tracks: 筋トレ(合算) + 4 base cats, with decay applied
-function getTracks(xp){
-  const last=computeLastDone();
-  const tracks=[];
-  const wRaw=workoutTotalXP(xp);
-  const wD=applyDecay(wRaw, last["workout"]);
-  const wp=levelProgress(wD.xp);
-  tracks.push({ id:"workout", label:"筋トレ", icon:"💪", color:"#d68a7c",
-    xp:wD.xp, rawXP:wRaw, lvl:wp.lvl, into:wp.into, span:wp.span, pct:wp.pct,
-    decayDays:wD.decayDays, lost:wD.lost, idle:wD.idle, lastDate:last["workout"]||null });
-  BASE_CATS.forEach(c=>{
-    const raw=xp[c.id]||0;
-    const dd=applyDecay(raw, last[c.id]);
-    const p=levelProgress(dd.xp);
-    tracks.push({ id:c.id, label:c.label, icon:c.icon, color:c.color,
-      xp:dd.xp, rawXP:raw, lvl:p.lvl, into:p.into, span:p.span, pct:p.pct,
-      decayDays:dd.decayDays, lost:dd.lost, idle:dd.idle, lastDate:last[c.id]||null });
-  });
-  return tracks;
-}
-
 // ── Save to localStorage ──────────────────────────────────────────────────────
 function persist(){
   localStorage.setItem("wt_records",   JSON.stringify(records));
@@ -771,283 +488,9 @@ function showToast(msg){
   setTimeout(()=>t.style.display="none",1800);
 }
 
-// ── Job character (external PNG sprites, job × level-tier) ────────────────────
-// Same person throughout; the job comes from what you keep doing, and the
-// costume evolves with level (Lv1 = modern life → Lv30 = full fantasy).
-// Art: sprites/<file>_lv<tier>.png (tier 1/10/20/30). Missing tiers fall back
-// to lower tiers → sprites/<file>.png → the primary base job's art, so new
-// art can be dropped in one file at a time without breaking anything.
-const TRACK_JOB={workout:"monk",instrument:"trickster",english:"redmage",medicine:"whitemage",cooking:"traveler"};
-const JOB_DEF={
-  // base jobs (one per habit)
-  novice:    {name:"みならい",   file:"novice"},
-  monk:      {name:"モンク",     file:"monk"},
-  trickster: {name:"遊び人",     file:"bard"},
-  redmage:   {name:"赤魔道士",   file:"redmage"},
-  whitemage: {name:"白魔道士",   file:"whitemage"},
-  traveler:  {name:"旅人",       file:"chef"},
-  // composite jobs (both habits at the tier level unlock these)
-  paladin:   {name:"パラディン", file:"paladin",   pair:["workout","medicine"]},
-  sage:      {name:"賢者",       file:"sage",      pair:["medicine","english"]},
-  bardic:    {name:"吟遊詩人",   file:"bardic",    pair:["instrument","english"]},
-  ranger:    {name:"レンジャー", file:"ranger",    pair:["workout","cooking"]},
-  apothecary:{name:"薬師",       file:"apothecary",pair:["medicine","cooking"]},
-  adventurer:{name:"冒険家",     file:"adventurer",pair:["english","cooking"]},
-  dancer:    {name:"踊り子",     file:"dancer",    pair:["workout","instrument"]},
-};
-const TIER_PREFIX={10:"見習い",20:"",30:"マスター",40:"マスター"};
-function tierOf(lvl){return lvl>=40?40:lvl>=30?30:lvl>=20?20:lvl>=10?10:1;}
-// Decide the current job: a qualifying composite pair (both >= Lv10) beats the
-// single top stat; among pairs, the one with the higher shared level wins.
-function jobState(tracks){
-  const by=id=>tracks.find(t=>t.id===id);
-  let best=null;
-  Object.entries(JOB_DEF).forEach(([key,def])=>{
-    if(!def.pair)return;
-    const a=by(def.pair[0]),b=by(def.pair[1]);
-    if(!a||!b)return;
-    const m=Math.min(a.lvl,b.lvl);
-    if(m>=10&&(!best||m>best.min))
-      best={key,min:m,primary:TRACK_JOB[a.lvl>=b.lvl?a.id:b.id]};
-  });
-  if(best)return {key:best.key,tier:tierOf(best.min),primary:best.primary,composite:true};
-  const max=Math.max(...tracks.map(t=>t.lvl));
-  const top=tracks.filter(t=>t.lvl===max);
-  if(max<=1||top.length===tracks.length)return {key:"novice",tier:1,primary:"novice",composite:false};
-  const jk=TRACK_JOB[top[0].id]||"novice";
-  return {key:jk,tier:tierOf(max),primary:jk,composite:false};
-}
-function jobDisplayName(st){
-  const base=JOB_DEF[st.key].name;
-  return st.composite?(TIER_PREFIX[st.tier]??"")+base:base;
-}
-// Ordered list of sprite paths to try for this job state.
-// "<file>_lv<t>x2.png" is a 2-frame idle-animation sheet (frames side by side,
-// equal width); it is preferred over the still "<file>_lv<t>.png".
-function spriteCandidates(st){
-  const tiers=[40,30,20,10,1].filter(t=>t<=st.tier);
-  const out=[];
-  const push=file=>{
-    tiers.forEach(t=>{
-      if(file==='monk')out.push(`sprites/monk-idle/lv${t}.webp`,`sprites/monk-actions/lv${t}.webp`);
-      out.push(`sprites/${file}_lv${t}x2.png`);out.push(`sprites/${file}_lv${t}.png`);
-    });
-    out.push(`sprites/${file}x2.png`);
-    out.push(`sprites/${file}.png`);
-  };
-  push(JOB_DEF[st.key].file);
-  if(st.key!==st.primary)push(JOB_DEF[st.primary].file);
-  if(!out.includes("sprites/novice.png"))out.push("sprites/novice.png");
-  return out;
-}
-function sizeHeroSprite(img){
-  const idle=img.src.includes('sprites/monk-idle/');
-  const action=img.src.includes('sprites/monk-actions/');
-  const two=idle||img.src.includes('x2.png');
-  const frames=action?3:two?2:1;
-  img.classList.toggle('monk-idle',idle||action);
-  img.classList.toggle('anim2',two);
-  const clip=img.closest('.hero-sprite-clip');
-  if(clip)clip.style.width=frames>1?(img.offsetWidth/frames)+'px':'';
-}
-function setHeroSprite(img,st){
-  const cands=spriteCandidates(st);
-  let i=0;
-  img.onerror=()=>{i++;if(i<cands.length)img.src=cands[i];else img.onerror=null;};
-  img.onload=()=>sizeHeroSprite(img);
-  img.src=cands[0];
-}
-window.addEventListener('resize',()=>{
-  document.querySelectorAll('.hero-sprite').forEach(img=>{
-    if(img.complete&&img.naturalWidth&&img.getClientRects().length)sizeHeroSprite(img);
-  });
-});
-// Home-screen icon = the hero's face for the current job × tier
-// (icons/avatar/, made by tools/make_home_icon.py). iPhone copies the
-// apple-touch-icon once, when "Add to Home Screen" is tapped, so the icon shows
-// the avatar as of that moment; it does not follow later level-ups.
-const AVATAR_ICONS=new Set(["bard","bard_lv1","bard_lv10","bard_lv20","bard_lv30","bard_lv40","blackmage","chef","monk","monk_lv1","monk_lv10","monk_lv20","monk_lv30","monk_lv40","novice","redmage_lv1","redmage_lv10","redmage_lv20","redmage_lv30","redmage_lv40","whitemage","whitemage_lv1","whitemage_lv10","whitemage_lv20","whitemage_lv30","whitemage_lv40"]);
-function updateHomeIcon(){
-  const link=document.getElementById("home-icon");
-  if(!link)return;
-  const name=spriteCandidates(jobState(getTracks(computeXP())))
-    .map(p=>p.match(/^sprites\/(\w+?)(_lv\d+)?(?:x2)?\.png$/))
-    .filter(Boolean).map(m=>m[1]+(m[2]||"")).find(n=>AVATAR_ICONS.has(n));
-  const href=`icons/avatar/${name||"novice"}.png`;
-  if(link.getAttribute("href")!==href)link.setAttribute("href",href);
-}
-// Fullscreen character viewer
-function openHeroZoom(src,jobName,lvl){
-  const ov=document.getElementById("hero-zoom");
-  const img=ov.querySelector("img");
-  const clip=ov.querySelector(".hero-sprite-clip");
-  img.classList.remove("anim2","monk-idle"); clip.style.width="";
-  img.onload=()=>sizeHeroSprite(img);
-  img.src=src;
-  ov.querySelector(".hero-zoom-job").textContent=jobName;
-  ov.querySelector(".hero-zoom-lvl").textContent="Lv."+lvl;
-  ov.style.display="flex";
-}
-document.getElementById("hero-zoom").addEventListener("click",e=>{
-  e.currentTarget.style.display="none";
-});
-
-// ── Status / Level View ───────────────────────────────────────────────────────
-function renderStatus(){
-  const cont=document.getElementById("content");
-  cont.innerHTML="";
-  const wrap=el("div","");wrap.id="status-view";
-  const header=el("div","hub-title");
-  const back=el("button","","‹ ジョブ");
-  back.id="hub-back";
-  back.onclick=()=>window.HabitUI.navigate("jobs");
-  header.append(back,el("h1","","総合育成"));
-  wrap.appendChild(header);
-  cont.appendChild(wrap);   // attach now so the hero canvas is connected when first drawn
-
-  const xp=computeXP();
-  const tracks=getTracks(xp);
-  const totalLvl=tracks.reduce((a,t)=>a+t.lvl,0);
-  const totalXP=tracks.reduce((a,t)=>a+t.xp,0);
-
-  const maxStat=Math.max(10,...tracks.map(t=>t.lvl));
-  // 総合レベルは各ステータスのレベルの合計なので、次に上がりそうなステータスの進み具合を大きなバーに出す
-  const next=tracks.slice().sort((a,b)=>(a.span-a.into)-(b.span-b.into))[0];
-  const statLabel=id=>STAT_DEFS.find(s=>s.id===id)?.label||tracks.find(t=>t.id===id)?.label||"";
-
-  // 総合育成 = ジャズクラブのステージ。主人公にスポットライト、レベルはネオン看板、XPはVUメーター
-  const jobSt=jobState(tracks);
-  const jobName=jobDisplayName(jobSt);
-  const VU=24;
-  const vu=Array.from({length:VU},(_,i)=>{
-    const on=next&&(next.pct/100)*VU-i>=1;
-    return `<i class="${on?"on":""}${i>=16?" y":""}${i>=21?" r":""}"></i>`;
-  }).join("");
-  const hero=el("div","hero-card hero-compact jz-stage");
-  hero.innerHTML=`
-    <div class="jz-beam" aria-hidden="true"></div><div class="jz-pool" aria-hidden="true"></div>
-    <span class="hero-sprite-box"><span class="hero-sprite-clip"><img class="hero-sprite" alt="${jobName}"></span></span>
-    <div class="jz-neon"><small>LEVEL</small><b>${totalLvl}</b></div>
-    <div class="jz-plate"><small>今夜の主役</small>${jobName}</div>
-    <div class="jz-vu" role="img" aria-label="${next?`Lv.${totalLvl+1}まであと${next.span-next.into}XP`:""}">
-      <div class="jz-leds">${vu}</div>
-      <div class="jz-vu-t"><span>EXP ${totalXP.toLocaleString()}</span>${next?`<span>Lv.${totalLvl+1}まで <b>あと${next.span-next.into}</b>（${statLabel(next.id)}）</span>`:""}</div>
-    </div>`;
-  wrap.appendChild(hero);
-  const heroImg=hero.querySelector(".hero-sprite");
-  setHeroSprite(heroImg,jobSt);
-  hero.querySelector(".hero-sprite-box").onclick=()=>openHeroZoom(heroImg.src,jobName,totalLvl);
-
-  // 5つの能力 = ミキサーの横向きフェーダー。つまみの位置 = レベル、光るLED = 次のレベルまで
-  const mixer=el("div","jz-mixer");
-  mixer.innerHTML=`<div class="jz-mh">MIXER<span>つまみ＝レベル ・ 光＝次のレベルまで</span></div>`;
-  STAT_DEFS.forEach(s=>{
-    const t=tracks.find(x=>x.id===s.id);
-    if(!t)return;
-    let warn="";
-    if(t.rawXP>0){
-      if(t.decayDays>0)warn=`<div class="jz-warn">${t.idle}日お休み中 ・ 減衰 −${t.lost} XP</div>`;
-      else if(t.lastDate&&(t.idle||0)>=4)warn=`<div class="jz-soon">あと${DECAY_GRACE_DAYS-(t.idle||0)}日で減衰開始（最後の実施から${t.idle}日）</div>`;
-    }
-    const pos=Math.round(t.lvl/maxStat*100);
-    const ch=el("div","jz-ch");
-    ch.style.setProperty("--c",t.color);
-    ch.innerHTML=`
-      <div class="jz-ch-top">
-        <div class="jz-name"><b>${s.label}</b><small>${t.label}</small></div>
-        <div class="jz-fader" aria-hidden="true"><div class="jz-groove"><i class="jz-fill" style="width:${pos}%"></i></div><span class="jz-cap" style="left:${pos}%"></span></div>
-        <div class="jz-lcd" aria-label="レベル${t.lvl}">${t.lvl}</div>
-      </div>
-      <div class="jz-ch-bot"><span class="jz-rank">${rankTitle(t.lvl)}</span><div class="jz-meter">${xpBlocks(t.pct,15,false)}</div><span class="jz-rest">あと ${t.span-t.into} XP</span></div>
-      ${warn}`;
-    mixer.appendChild(ch);
-  });
-  window.HabitUI?.renderRewardCard(wrap);
-  wrap.appendChild(mixer);
-
-  // Info note
-  wrap.appendChild(el("p","",
-    `<span style="font-size:11px;color:#bfbab3;display:block;text-align:center;margin-top:8px;line-height:1.6">
-      予定を「完了」にするとXP獲得（基本10 + 時間ボーナス + 評価ボーナス）<br>
-      筋トレは全部位の合算でレベルアップします<br>
-      ${DECAY_GRACE_DAYS}日以上あくと1日 −${DECAY_PER_DAY} XP ずつゆるやかに減衰します
-    </span>`));
-}
-
-function snapshotLevels(){
-  const xp=computeXP();
-  const tracks=getTracks(xp);
-  const map={};
-  tracks.forEach(t=>map[t.id]={lvl:t.lvl,label:t.label});
-  return map;
-}
-function trackIdForCat(catId){
-  return catId.startsWith("workout_")?"workout":catId;
-}
-function checkLevelUp(before, gainedXP){
-  const after=snapshotLevels();
-  let leveledTrack=null;
-  Object.keys(after).forEach(id=>{
-    if(before[id]&&after[id].lvl>before[id].lvl)
-      leveledTrack={id, label:after[id].label, lvl:after[id].lvl};
-  });
-  if(leveledTrack)showLevelUp(leveledTrack,before,after);
-  else if(gainedXP>0)showXPToast(gainedXP);
-}
-
-// ── Level-up celebration ──────────────────────────────────────────────────────
-function showLevelUp(track,before,after){
-  const c = track.id==="workout" ? {icon:"💪",color:"#d68a7c"} : catById(track.id);
-  if(before&&after&&window.HeroFX){
-    const sum=m=>Object.values(m).reduce((a,t)=>a+t.lvl,0);
-    if(HeroFX.levelUp({stat:STAT_DEFS.find(s=>s.id===track.id)?.label, track:track.label, icon:c?.icon||"",
-      rank:rankTitle(track.lvl), from:before[track.id].lvl, to:track.lvl, totalFrom:sum(before), totalTo:sum(after)}))return;
-  }
-  document.getElementById("lvl-cat").textContent=(c?.icon||"")+" "+track.label;
-  document.getElementById("lvl-num").textContent="Lv. "+track.lvl;
-  document.getElementById("lvl-rank").textContent=rankTitle(track.lvl);
-  const ov=document.getElementById("levelup-overlay");
-  ov.style.display="flex";
-  spawnConfetti(ov);
-  if(navigator.vibrate)navigator.vibrate([40,40,80]);
-}
-document.getElementById("levelup-overlay").addEventListener("click",function(){
-  this.style.display="none";
-  this.querySelectorAll(".confetti").forEach(c=>c.remove());
-});
-function spawnConfetti(container){
-  const colors=["#e01937","#f3f0ea","#9b968f","#be9440","#e01937","#f3f0ea"];
-  for(let i=0;i<40;i++){
-    const cf=document.createElement("div");
-    cf.className="confetti";
-    cf.style.left=Math.random()*100+"%";
-    cf.style.background=colors[i%colors.length];
-    cf.style.animationDuration=(1.5+Math.random()*1.5)+"s";
-    cf.style.animationDelay=(Math.random()*0.4)+"s";
-    container.appendChild(cf);
-  }
-}
-function showXPToast(xp){
-  const t=document.getElementById("xp-toast");
-  t.textContent=`+${xp} XP`;
-  t.style.display="block";
-  setTimeout(()=>t.style.display="none",1500);
-}
-
 // ── Settings menu ─────────────────────────────────────────────────────────────
 document.getElementById("menu-open").onclick=()=>document.getElementById("menu-modal").style.display="flex";
 document.getElementById("menu-close").onclick=()=>document.getElementById("menu-modal").style.display="none";
-// キャラの演出(習慣達成の一撃・レベルアップ画面)のオン/オフ
-function syncHeroFxToggle(){
-  const b=document.getElementById("herofx-toggle"), on=window.HeroFX?.isOn()!==false;
-  b.textContent="🥋 キャラの演出："+(on?"オン":"オフ");
-  b.setAttribute("aria-pressed",String(on));
-}
-document.getElementById("herofx-toggle").onclick=()=>{
-  HeroFX.setEnabled(!HeroFX.isOn()); syncHeroFxToggle();
-  showToast(HeroFX.isOn()?"🥋 キャラの演出をオンにしました":"キャラの演出をオフにしました");
-};
-syncHeroFxToggle();
 document.getElementById("menu-modal").addEventListener("click",e=>{
   if(e.target===e.currentTarget||e.target.closest(".menu-item"))
     document.getElementById("menu-modal").style.display="none";
@@ -1109,7 +552,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)reloadFromStorage();});
 //   3) URLハンドオフ `tracker.html#nl=<base64url JSON>` … 同じブラウザで使っている場合
 // 1日分の payload は {d:"YYYY-MM-DD", min:学習分, q:回答数, c:正解数, l:読了レッスン数} で、
 // **その日の累計**なので何度取り込んでも上書きになり二重加算されない。
-// 「専門医勉強」(medicine) をその日の完了扱いにして XP を入れる。
+// 「専門医勉強」(medicine) をその日の完了扱いにする。
 const NL_MARK="🧠";
 function dayKeyOfDate(d){ return DAY_KEYS[(d.getDay()+6)%7]; }
 // `#nl=…` を含む文字列（URL全体でもコード単体でも可）から payload を取り出す
@@ -1123,7 +566,7 @@ function parseNeuroToken(text){
   }catch(e){ return null; }
 }
 // 1日分を records にマージする（保存・描画・演出はしない）。
-// 戻り値: null（不正・実績なし）/ {changed, gained}
+// 戻り値: null（不正・実績なし）/ {changed}
 function mergeNeuroDay(p){
   if(!p||!/^\d{4}-\d{2}-\d{2}$/.test(p.d||""))return null;
   const [y,mo,dd]=p.d.split("-").map(Number);
@@ -1138,7 +581,6 @@ function mergeNeuroDay(p){
   const wk=getWeekKey(dateObj), dk=dayKeyOfDate(dateObj);
   records[wk]=records[wk]||{}; records[wk][dk]=records[wk][dk]||{};
   const prev=records[wk][dk]["medicine"]||{done:false,note:"",duration:"",rating:0};
-  const prevXP=xpForRecord(prev);
   const entry={...prev,done:true};
   // 手入力の実施時間は減らさない（累計なので max を取れば再取り込みも安全）
   if(min>0)entry.duration=String(Math.max(parseInt(prev.duration)||0,min));
@@ -1150,18 +592,16 @@ function mergeNeuroDay(p){
     entry.note=NL_MARK+" Neuro Learn"+(parts.length?"："+parts.join("・"):"");
   const changed=JSON.stringify(prev)!==JSON.stringify(entry);
   records[wk][dk]["medicine"]=entry;
-  return { changed, gained:xpForRecord(entry)-prevXP };
+  return { changed };
 }
-// 手動経路（コード・URLハッシュ）用：1日分を取り込んで保存・演出まで行う
+// 手動経路（コード・URLハッシュ）用：1日分を取り込んで保存する
 function applyNeuroPayload(p){
   if(!p||p.v!==1)return false;
-  const before=snapshotLevels();
   const r=mergeNeuroDay(p);
   if(!r)return false;
   persist();
   render();
   showToast("🧠 Neuro Learnの学習を専門医勉強に記録しました");
-  if(r.gained>0)checkLevelUp(before,r.gained);
   return true;
 }
 // 経路2: 🧠 ボタン → クリップボードの記録コードを取り込む（iOSはペースト許可が出る）
@@ -1216,17 +656,15 @@ async function nlAutoSync(force){
   try{
     const days=await nlFetchDays(url,key);
     nlLastSync=Date.now();
-    const before=snapshotLevels();
-    let changed=0, gained=0;
+    let changed=0;
     days.forEach(day=>{
       const r=mergeNeuroDay(day);
-      if(r&&r.changed){ changed++; gained+=r.gained; }
+      if(r?.changed) changed++;
     });
     if(changed>0){
       persist();
       render();
       showToast("🧠 Neuro Learnの学習を専門医勉強に記録しました");
-      if(gained>0)checkLevelUp(before,gained);
     }
     return changed;
   }catch(e){
@@ -1283,29 +721,21 @@ function render(){
   document.getElementById("header").hidden = tab !== "today";
   const content = document.getElementById("content");
   content.hidden = tab === "jobs" || tab === "stats";
-  const current = tab === "hub" ? "jobs" : tab;
   document.querySelectorAll(".tab-btn").forEach(button => {
-    const active = button.dataset.tab === current;
+    const active = button.dataset.tab === tab;
     button.classList.toggle("active",active);
     if (active) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
   if (tab === "today") window.HabitUI?.renderToday();
-  if (tab === "hub") {
-    const top = document.getElementById("status-view")?.scrollTop || 0;
-    renderStatus();
-    document.getElementById("status-view").scrollTop = top;
-  }
   window.HabitUI?.updateQuestBadge();
-  updateHomeIcon();
-  window.HeroFX?.prepare(spriteCandidates(jobState(getTracks(computeXP()))));
 }
 render();
 
 // ── 外部アプリ連携: ディープリンクAPI ──────────────────────────────────────────
 // 例: tracker.html?quest=medicine&min=30&label=Neurolearn%20Ch.5
 // NeurolearnなどからこのURLを開くと、今日の該当カテゴリを「完了」として記録し、
-// XP獲得・レベルアップ演出を実行する。同じ日に複数回呼ぶと実施時間(min)が加算される。
+// ジョブの達成履歴に反映する。同じ日に複数回呼ぶと実施時間(min)が加算される。
 function handleQuestParam(){
   const params=new URLSearchParams(location.search);
   const cat=params.get("quest");
@@ -1317,11 +747,9 @@ function handleQuestParam(){
   const today=new Date();
   const wk=getWeekKey(today);
   const dk=DAY_KEYS[(today.getDay()+6)%7];
-  const before=snapshotLevels();
   if(!records[wk])records[wk]={};
   if(!records[wk][dk])records[wk][dk]={};
   const prev=records[wk][dk][cat]||{done:false,note:"",duration:"",rating:0};
-  const prevXP=xpForRecord(prev);
   const totalMin=(parseInt(prev.duration,10)||0)+(isNaN(min)?0:min);
   records[wk][dk][cat]={
     done:true,
@@ -1329,9 +757,7 @@ function handleQuestParam(){
     duration:totalMin>0?String(totalMin):prev.duration,
     rating:prev.rating,
   };
-  const gained=xpForRecord(records[wk][dk][cat])-prevXP;
   saveData();render();
-  checkLevelUp(before,gained);
 }
 handleQuestParam();
 </script>
@@ -1422,7 +848,6 @@ function dayLabel(k, today) {
   const [y, m, d] = k.split("-").map(Number);
   return `${y !== Number(today.slice(0, 4)) ? y + "/" : ""}${m}/${d}(${H.WEEKDAY_LABELS[H.weekdayIdx(k)]})`;
 }
-const totalXP = () => Object.values(computeXP()).reduce((a, b) => a + b, 0);
 
 // 区切りのあるリング: 達成した習慣をそれぞれの色で先頭から並べ、残りは薄い線
 function segRingSvg(size, sw, segs, track = "#ffffff1f") {
@@ -1447,7 +872,6 @@ function ringSvg(size, sw, ratio, color, track = "#ffffff1f") {
 function applyChange(h, day, op) {
   if (h.link === "reading") return; // 読書は本棚(ReadingUI)で記録する
   const s0 = loadState();
-  const before = snapshotLevels(), xp0 = totalXP();
   if (h.link) {
     const wk = H.mondayOf(day), dk = H.DAY_KEYS[H.weekdayIdx(day)];
     let change;
@@ -1466,8 +890,6 @@ function applyChange(h, day, op) {
   const s1 = loadState();
   render();
   feedback(h, day, s0, s1);
-  const gained = totalXP() - xp0;
-  if (h.link && gained > 0) checkLevelUp(before, gained);
 }
 function applyRest(h, day, on) {
   const s0 = loadState();
@@ -1484,8 +906,6 @@ function feedback(h, day, s0, s1, quiet = false) {
   if (dg === 0) { if (!quiet) showToast("✅ 記録しました"); return !quiet; }
   const st = H.currentStreak(h, day, ctxOf(s1));
   // 達成した瞬間は主人公がリングに一撃(設定でオフ、または動きを減らす設定ならトースト)
-  const ring = dg > 0 && document.querySelector(`.hb-card[data-hid="${CSS.escape(h.id)}"] .hb-ring`);
-  if (ring && window.HeroFX?.strike(ring, { gold: dg, color: h.color, streak: st.n > 1 ? `${H.streakLabel(st)}連続` : "" })) return true;
   showToast(`🪙 ${dg > 0 ? "+" : ""}${dg}G${dg > 0 && st.n > 1 ? `　🔥${H.streakLabel(st)}連続` : ""}`);
   return true;
 }
@@ -1838,7 +1258,7 @@ function openEditor(hid, created) {
       box.appendChild(lc);
     } else if (orig.link) {
       box.appendChild(el("p", "modal-sub", orig.link === "reading"
-        ? "本棚の読書記録と連動しています。その日に1ページでも進めば達成（目標をページ数にもできます）。XPと習慣のゴールドは付かず、ゴールドはページ分だけ入ります。"
+        ? "本棚の読書記録と連動しています。その日に1ページでも進めば達成（目標をページ数にもできます）。目標を達成するとジョブXPが入り、ゴールドはページ数に応じて加算されます。"
         : `「${H.LINKS[orig.link].label}」の記録と連動しています。ここで記録するとXP・統計にも反映されます。`));
     }
 
@@ -2340,16 +1760,15 @@ function openArchived() {
   });
 }
 
-// ── ジョブ内の総合育成: ゴールド・もちもの・ショップ ────────────────────────────────
-function renderRewardCard(wrap) {
-  const s = loadState(), r = s.reward;
+// ショップに所持品とメダルをまとめる。所持金は一番上の残高だけに表示する。
+function renderWallet(box, s) {
+  const r = s.reward;
   const week = Array.from({ length: 7 }, (_, i) => H.goldOn(r, H.addDays(s.today, -i))).reduce((a, b) => a + b, 0);
   const saved = Object.values(r.freezes).reduce((a, x) => a + x.length, 0);
-  wrap.appendChild(el("p", "section-label jz-label", "<span>TIP JAR</span>ゴールドともちもの"));
-  const card = el("div", "stats-card");
-  card.innerHTML = `<div class="rw-top"><div class="rw-gold">${UIIcon.coin}${fmt(H.balance(r))}<small>G</small></div>
-      <div class="rw-shield">${UIIcon.shield}まもりの護符 ${H.shieldCount(r)}/${H.SHIELD_MAX}${saved ? `<br>${saved}回 連続記録を守りました` : ""}</div></div>
-    <div class="rw-today">今日 +${H.goldOn(r, s.today)}G ・ 直近7日 +${week}G</div>`;
+  const card = el("div", "wallet-info");
+  card.innerHTML = `<div class="rw-top">
+      <span class="rw-today">今日 +${H.goldOn(r,s.today)}G ・ 直近7日 +${week}G</span>
+      <span class="rw-shield">${UIIcon.shield}護符 ${H.shieldCount(r)}/${H.SHIELD_MAX}${saved ? `（${saved}回使用）` : ""}</span></div>`;
   const ms = H.medals(r);
   const md = el("div", "rw-medals");
   if (ms.length) ms.forEach(m => {
@@ -2357,12 +1776,6 @@ function renderRewardCard(wrap) {
     md.appendChild(el("span", "rw-medal", `${H.medalIcon(m.unit, m.tier)} ${esc(h?.icon || "")}${esc(h?.name || "")} ${m.tier}${m.unit === "w" ? "週" : "日"}`));
   });
   else md.appendChild(el("span", "rw-medal", "7日続けると最初のメダル"));
-  const nTk = H.unusedTickets(r).length;
-  const rwBtns = el("div", "btn-row rw-btns");
-  rwBtns.appendChild(btn("ショップを開く", "btn btn-primary rw-shop", () => openShop()));
-  rwBtns.appendChild(btn(`チケット${nTk ? `（${nTk}）` : ""}`, "btn btn-secondary rw-tk", () => openTickets(),
-    { "aria-label": `ごほうびチケット 未使用${nTk}枚` }));
-  card.appendChild(rwBtns);
   card.appendChild(md);
   const rulesBtn = btn("ゴールドのルール ›", "rw-rules-toggle", () => {
     const open = rules.hidden; rules.hidden = !open; rulesBtn.setAttribute("aria-expanded", String(open));
@@ -2374,8 +1787,7 @@ function renderRewardCard(wrap) {
     + `週N回の目標を達成 +${H.GOLD.weekGoal}G〜 ・ その日の予定をすべて達成 +${H.GOLD.perfect}G<br>`
     + `7・30・100・365日連続でメダルとボーナス ・ 休息日は連続記録を保ちます`));
   rules.hidden = true;
-  wrap.appendChild(card);
-  renderQuestCard(wrap, s);
+  box.appendChild(card);
 }
 
 // ── クエスト掲示板 ─────────────────────────────────────────────────────────
@@ -2420,18 +1832,6 @@ function questRow(q, onClaim) {
     row.appendChild(b);
   }
   return row;
-}
-function renderQuestCard(wrap, s) {
-  const board = questBoardOf(s), ready = Q.claimableQuests(board);
-  updateQuestBadge(board);
-  const claimedN = Object.keys(s.reward.quests?.claimed || {}).length;
-  wrap.appendChild(el("p", "section-label jz-label", "<span>SET LIST</span>クエスト掲示板"));
-  const card = el("div", "stats-card");
-  card.appendChild(el("div", "rw-today", `受け取り済み ${claimedN}件 ・ 制覇 ${board.filter(q => q.done).length}/${board.length}`));
-  const top = [...ready, ...board.filter(q => !q.done && !q.claimable).sort((a, b) => b.ratio - a.ratio)].slice(0, 3);
-  top.forEach(q => card.appendChild(questRow(q, claim)));
-  card.appendChild(btn(ready.length ? `🎁 報酬を受け取る（${ready.length}）` : "📜 掲示板を開く", "btn btn-primary rw-shop", () => openQuests()));
-  wrap.appendChild(card);
 }
 function openQuests(seg = "active") {
   const s = loadState(), board = questBoardOf(s);
@@ -2491,7 +1891,7 @@ function rewardOverlay({ icon, kicker, title, sub, gold }) {
 // ── ごほうびチケット ───────────────────────────────────────────────────────
 function renderWishShop(box, s) {
   const r = s.reward, bal = H.balance(r), unused = H.unusedTickets(r), perDay = H.goldPerDay(r, s.today);
-  box.appendChild(btn(`🎟️ 持っているチケット ${unused.length}枚 ›`, "tk-link", () => openTickets()));
+  box.appendChild(btn(`🎟️ 持っているチケット ${unused.length}枚 ›`, "tk-link rw-tk", () => openTickets()));
   if (!r.wishes.length) box.appendChild(el("p", "hb-empty", "ごほうびがまだありません。<br>下の「ごほうびを追加」から登録しましょう。"));
   r.wishes.forEach(w => {
     const have = unused.filter(t => t.wishId === w.id).length, days = H.daysOfEffort(w.price, perDay);
@@ -2514,6 +1914,7 @@ function renderWishShop(box, s) {
   box.appendChild(btn("＋ ごほうびを追加", "btn btn-secondary wish-add", () => openWishEditor(null)));
   box.appendChild(el("p", "hb-note", "リアルの自分へのごほうびです。チケットは1枚につき1回。実際に楽しむときに「使う」を押してください。"
     + (perDay > 0 ? `　目安は直近7日の稼ぎ（1日 約${fmt(perDay)}G）から計算しています。` : "")));
+  renderWallet(box, s);
   box.appendChild(closeRow());
 }
 function openWishEditor(id) {
@@ -2749,10 +2150,10 @@ function createWeeklyJobsBridge({ onChange }) {
     window.addEventListener("weekly:local-saved", refresh);
     window.addEventListener("storage", refresh);
   }
-  return { state, act, renderJobExtras };
+  return { state, act, renderJobExtras, openShop, openQuests };
 }
 
-// 唯一のナビゲーション。総合育成はジョブの中に置き、戻ると元のジョブを保つ。
+// 3タブの移動。統計に入るときは直前の絞り込みを引き継ぐ。
 const host = document.getElementById("weekly-jobs");
 let jobsUI, mounting, requestId = 0;
 async function loadJobs() {
@@ -2767,10 +2168,11 @@ async function navigate(next, date, job) {
       mounting ??= loadJobs();
       jobsUI = await mounting;
       if (request !== requestId) return;
+      const scope = tab === "today" && next === "stats" && todayScope !== "all" ? todayScope : job;
       tab = next;
       document.getElementById("content").replaceChildren();
       render();
-      jobsUI.open(next,job);
+      jobsUI.open(next,scope);
       return;
     } catch (error) {
       if (request !== requestId) return;
@@ -2790,7 +2192,6 @@ async function navigate(next, date, job) {
   }
   tab = next;
   render();
-  if (next === "hub") document.getElementById("hub-back")?.focus({preventScroll:true});
 }
 document.getElementById("tabbar").addEventListener("click", event => {
   const button = event.target.closest("[data-tab]");
@@ -2802,7 +2203,7 @@ document.getElementById("tabbar").addEventListener("click", event => {
     document.getElementById("today-view").scrollTop = 0;
   } else navigate(next);
 });
-window.HabitUI = { renderToday, navigate, renderRewardCard, updateQuestBadge: () => updateQuestBadge() };
+window.HabitUI = { renderToday, navigate, updateQuestBadge: () => updateQuestBadge() };
 render();
 
 </script>

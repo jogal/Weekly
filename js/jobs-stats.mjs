@@ -252,13 +252,10 @@ export function jobStats({today: day, items, records}) {
     const job = chosen ? jobById(chosen.job) : JOBS.find(j => scope === 'job:'+j.id);
     const contains = i => chosen ? i === chosen : !job || i.job === job.id;
     const list = items.filter(contains);
-    const colors = ['#ff9989','#ffa94d','#79bcff','#f8d66f','#84d7aa'];
-    const tint = j => colors[JOBS.indexOf(j)];
-    const color = new Map();
-    for (const j of JOBS) {
-      const tones = [tint(j),['#ffacd5','#ff866c','#9e9dff','#f6b066','#5fd4d0'][JOBS.indexOf(j)]];
-      habits.filter(h => h.job===j.id).forEach((h,i) => color.set(h.id,tones[i%2]));
-    }
+    // 一覧は「今日」の所属タグと同じ色、絞り込み時はジョブ画面の差し色を使う。
+    const theme = job || GENERAL;
+    const tint = j => job ? j.a : j.spot;
+    const color = new Map(habits.map(h => [h.id, tint(jobById(h.job))]));
     let floor = day;
     for (const [key,row] of Object.entries(records)) {
       if (Object.keys(row).some(id => id.startsWith("habit-"))) floor = earlier(floor,key);
@@ -269,7 +266,7 @@ export function jobStats({today: day, items, records}) {
     return {
       scope:chosen || job ? scope : 'all',chosen,job,list,habits:habits.filter(contains),
       routines:list.filter(i=>i.kind==='routine' && (!i.archived || i.archivedOn)),
-      floor,color,tint,accent:chosen ? color.get(chosen.id) : job ? tint(job) : '#ffcb9a'
+      floor, color, tint, theme, accent:theme.a
     };
   }
   function itemState(c,item,k) {

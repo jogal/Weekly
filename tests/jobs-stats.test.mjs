@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as H from '../js/habit-core.mjs';
 import * as T from '../js/todo-core.mjs';
 import { jobsModel, jobItemId } from '../js/jobs-model.mjs';
-import { jobStats, jobById, dateList } from '../js/jobs-stats.mjs';
+import { JOBS, GENERAL, jobStats, jobById, dateList } from '../js/jobs-stats.mjs';
 
 const today = '2026-12-23';
 const d = day => '2026-12-' + String(day).padStart(2, '0');
@@ -131,5 +131,26 @@ test('week, month and year bins cover exactly their period across New Year and l
     const keys = stats.statBins(range).flatMap(bin => dateList(bin.start, bin.end));
     assert.equal(keys.length, length);
     assert.deepEqual(keys, dateList(range.start, range.end));
+  }
+});
+
+test('statistics inherit the job palette across all jobs, individual habits and reassignment', () => {
+  const habits = [{id:'a', name:'A'}, {id:'b', name:'B'}];
+  const a = jobItemId('habit','a'), b = jobItemId('habit','b');
+  for (const job of JOBS) {
+    const stats = fixture({ habits, assignments: { [a]:job.id, [b]:job.id } });
+    const all = stats.statContext('all');
+    assert.equal(all.theme, GENERAL);
+    assert.equal(all.accent, GENERAL.a);
+    assert.equal(all.tint(job), job.spot);
+    assert.equal(all.color.get(b), job.spot);
+    for (const key of ['job:'+job.id, scope('a'), scope('b')]) {
+      const c = stats.statContext(key);
+      assert.equal(c.theme, job);
+      assert.equal(c.accent, job.a);
+      assert.equal(c.color.get(a), job.a);
+      assert.equal(c.color.get(b), job.a);
+    }
+    assert.equal(stats.statContext('item:missing').theme, GENERAL);
   }
 });

@@ -158,26 +158,36 @@ function seedRecords() {
   }
   await p.setViewportSize({ width: 390, height: 844 });
 
-  // 8) ジョブ内で総合育成を開き、ショップで護符を購入
-  await p.locator('[data-tab="jobs"]').click();
-  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
-  await p.waitForSelector('.rw-gold');
-  assert.match(await p.locator('.rw-gold').innerText(), /186/);
-  await p.locator('#status-view .btn-primary', { hasText: 'ショップ' }).click();
+  // 8) ジョブから直接ショップを開き、メダル・獲得ルールを確認して護符を購入
+  const openShop = async () => {
+    await p.locator('[data-tab="jobs"]').click();
+    await p.locator('#weekly-jobs .job[data-id="doc"] [data-shop]').click();
+    await p.locator('#hb-sheet .rw-rules-toggle').waitFor();
+    assert.equal(await p.locator('#status-view').count(), 0);
+  };
+  const shopBalance = p.locator('#hb-sheet .hb-sheet-head .hb-pill');
+  await openShop();
+  assert.equal(await shopBalance.innerText(), '186');
+  assert.equal(await p.locator('#hb-sheet .rw-medal', { hasText: /専門医勉強.*7日/ }).count(), 1);
+  const toggle = p.locator('#hb-sheet .rw-rules-toggle');
+  const rules = p.locator('#hb-sheet .rw-rules');
+  assert.equal(await rules.count(), 1);
+  assert.equal(await rules.isVisible(), false);
+  await toggle.click();
+  assert.ok(await rules.isVisible());
+  assert.match(await rules.innerText(), /10G/);
+  await toggle.click();
+  assert.equal(await rules.isVisible(), false);
   await p.locator('#hb-sheet .hb-seg button', { hasText: 'どうぐ' }).click();
   await p.locator('#hb-sheet .shop-row', { hasText: 'まもりの護符' }).locator('.shop-btn').click();
   await p.waitForFunction(() => JSON.parse(localStorage.getItem('wt_reward_v1')).purchases.length === 1);
   assert.equal((await gold()).purchases.length, 1);
-  assert.match(await p.locator('#hb-sheet .hb-pill').innerText(), /^86$/);
+  assert.equal(await shopBalance.innerText(), '86');
   // ショップは「ごほうび」と「どうぐ」だけ。称号・おとも・背景は廃止
   assert.deepEqual(await p.locator('#hb-sheet .hb-seg button').allInnerTexts(), ['ごほうび', 'どうぐ']);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-shop.png') });
   await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
-  assert.equal(await p.locator('#status-view .hero-pet').count(), 0);
-  assert.equal(await p.locator('#status-view .hero-title').count(), 0);
-  assert.ok(await p.locator('#status-view .rw-medal', { hasText: '7日' }).count() >= 1);
-  await p.waitForFunction(() => document.querySelector('#status-view .hero-sprite')?.naturalWidth > 0);
-  if (shots) await p.screenshot({ path: path.join(shots, 'habit-growth.png') });
+  assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'jobs');
 
   // 9) 統計では各習慣を週一覧に1回だけ表示し、展開すると8週分の明細を表示する
   await p.locator('[data-tab="stats"]').click();
@@ -187,6 +197,10 @@ function seedRecords() {
     await stats.locator('[data-scope-picker]').click();
     await p.locator(`.stat-choices [data-scope="${id}"]`).click();
   };
+  // 「医師」から統計を開いた直後は医師だけを表示する。全体を選ぶとほかのジョブも戻る。
+  assert.equal(await stats.locator('[data-scope-picker] span').innerText(), '医師の習慣');
+  assert.equal(await stats.locator('.item-track', { hasText: 'ストレッチ' }).count(), 0);
+  await selectScope('all');
   const study = stats.locator('[data-track="habit-h_medicine"]');
   await study.waitFor();
   assert.equal(await stats.locator('.item-track', { hasText: 'ストレッチ' }).count(), 1);
@@ -278,10 +292,10 @@ function seedRecords() {
   assert.deepEqual(cleaned.purchases.map(x => x.item), ['shield']);
   assert.equal('owned' in cleaned, false);
   assert.equal('equipped' in cleaned, false);
-  await p.locator('[data-tab="jobs"]').click();
-  await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
-  await p.waitForSelector('.rw-gold');
-  assert.equal(await p.locator('#status-view .hero-title').count(), 0);
+  await openShop();
+  assert.equal(Number((await shopBalance.innerText()).replace(/[^0-9]/g,'')), g0);
+  assert.deepEqual(await p.locator('#hb-sheet .hb-seg button').allInnerTexts(), ['ごほうび', 'どうぐ']);
+  await p.locator('#hb-sheet .btn-secondary', { hasText: '閉じる' }).click();
 
   assert.deepEqual(errors, []);
   console.log('Habit tracker: today tab, linked/custom habits, rest, workout parts, medals, shop, stats, reload passed.');

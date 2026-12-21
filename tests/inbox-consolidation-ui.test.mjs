@@ -50,9 +50,9 @@ async function harness(todo = fixture()) {
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     getComputedStyle: el => el.style, URLSearchParams, Date, console,
     records: {}, DAY_KEYS: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
-    getWeekKey: () => TODAY, snapshotLevels: () => ({}), xpForRecord: () => 0,
+    getWeekKey: () => TODAY,
     persist() { storage.setItem('wt_records', JSON.stringify(context.records)); },
-    render() { control.renders++; }, showToast: msg => toasts.push(msg), checkLevelUp() {},
+    render() { control.renders++; }, showToast: msg => toasts.push(msg),
     async fetch(url) {
       const query = new URL(url).searchParams;
       if (query.has('ack')) acked.push(...query.get('ack').split(','));

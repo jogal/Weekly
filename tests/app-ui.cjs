@@ -105,13 +105,29 @@ const server = http.createServer((req,res)=>{
       await p.clock.runFor(3000);await p.evaluate(()=>document.fonts.ready);
       if(shots)await p.screenshot({path:path.join(shots,'weekly-mobile.png')});
       await p.locator('[data-tab="jobs"]').click();
-      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').click();
-      await p.waitForFunction(()=>document.querySelector('#status-view .hero-sprite')?.naturalWidth>0);
-      assert.ok(await p.locator('#status-view .hero-sprite').evaluate(img=>img.naturalWidth>0));
-      assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'jobs');
-      if(shots)await p.screenshot({path:path.join(shots,'weekly-growth-mobile.png')});
-      await p.locator('#hub-back').click();
-      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').waitFor();
+      const jobs = p.locator('#weekly-jobs');
+      await jobs.locator('.job[data-id="doc"] [data-shop]').waitFor();
+      assert.equal(await p.locator('#status-view, #hero-zoom, [data-hub]').count(), 0);
+      const pages = jobs.locator('.job, .overview');
+      assert.equal(await pages.count(), 6);
+      for (const page of await pages.all()) {
+        assert.equal(await page.locator('[data-shop]').count(), 1);
+        assert.equal(await page.locator('[data-quests]').count(), 1);
+      }
+      const heroes = jobs.locator('.job .hero img');
+      assert.equal(await heroes.count(), 5);
+      await heroes.evaluateAll(images => Promise.all(images.map(img => img.decode())));
+      assert.ok(await heroes.evaluateAll(images => images.every(img => img.naturalWidth > 0)));
+      if (shots) await p.screenshot({path:path.join(shots,'weekly-jobs-mobile.png')});
+      await jobs.locator('button[data-index="0"]').click();
+      const overview = jobs.locator('.overview');
+      for (const [control, title] of [['shop','ショップ'],['quests','クエスト掲示板']]) {
+        await overview.locator('[data-' + control + ']').click();
+        assert.equal(await p.locator('#hb-sheet .modal-title').innerText(), title);
+        await p.locator('#hb-sheet .btn-secondary', {hasText:'閉じる'}).click();
+        assert.equal(await p.locator('.tab-btn.active').getAttribute('data-tab'), 'jobs');
+        assert.ok(await overview.evaluate(e => !e.inert));
+      }
       await p.locator('[data-tab="today"]').click();
       await p.locator('#today-view').waitFor();
     }
@@ -122,7 +138,9 @@ const server = http.createServer((req,res)=>{
     assert.ok(await p.evaluate(async()=>(await caches.match('./css/weekly-theme.css'))!==undefined));
     if (page === 'tracker') {
       await p.locator('[data-tab="jobs"]').click();
-      await p.locator('#weekly-jobs [data-id="doc"] [data-hub]').waitFor();
+      await p.locator('#weekly-jobs .job[data-id="doc"] [data-shop]').click();
+      await p.locator('#hb-sheet .shop-row').first().waitFor();
+      await p.locator('#hb-sheet .btn-secondary', {hasText:'閉じる'}).click();
       await p.locator('[data-tab="stats"]').click();
       await p.locator('#weekly-jobs #stats .stat-card').first().waitFor();
     }
