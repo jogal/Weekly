@@ -339,6 +339,8 @@ textarea.field-input { height:76px; resize:vertical; }
 <link rel="stylesheet" href="css/reading.css">
 <link rel="stylesheet" href="css/refine.css">
 <link rel="stylesheet" href="css/tracker.css">
+<link rel="stylesheet" href="css/focus.css">
+<link rel="stylesheet" href="css/focus-clock.css">
 </head>
 <body data-app="tracker">
 <div id="app" data-screen="today">
@@ -499,9 +501,16 @@ document.getElementById("menu-modal").addEventListener("click",e=>{
 // ── Data export / import ──────────────────────────────────────────────────────
 // 廃止した音楽・めぐり画面の記録。画面はないが端末には残っているので、書き出しに入れて失わないようにする
 const ARCHIVED_KEYS=["mus_logs","mus_custom","spot_logs","spot_cats"];
+const TRACKER_KEYS = [
+  "wt_habits_v1", "wt_habit_log_v1", "wt_reward_v1", "wt_todo_v1", "wt_jobs_v1",
+  "wt_task_consolidation_backup_v1", "wt_focus_plan_v1", "wt_focus_notes_v1",
+  "wt_focus_time_v1", "wt_focus_credits_v1"
+];
 document.getElementById("export-btn").onclick=()=>{
   const habitData={};
-  ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_task_consolidation_backup_v1"].forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v!==null)habitData[k]=v;}catch(e){}});
+  TRACKER_KEYS.forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v!==null)habitData[k]=v;}catch(e){}});
+  // 未使用のときも空の内訳を保存し、復元前の加算を誤って取り消さない。
+  habitData.wt_focus_credits_v1 ??= {};
   const archivedData={};
   ARCHIVED_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)archivedData[k]=v;});
   const out={records,habitData};
@@ -516,7 +525,8 @@ document.getElementById("import-btn").onclick=()=>{
         if(!d.records)throw new Error("bad format");
         records=d.records;
         if(d.habitData&&typeof d.habitData==="object")
-          ["wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_task_consolidation_backup_v1"].forEach(k=>{if(d.habitData[k]!==undefined)localStorage.setItem(k,JSON.stringify(d.habitData[k]));});
+          TRACKER_KEYS.forEach(k=>{if(d.habitData[k]!==undefined)localStorage.setItem(k,JSON.stringify(d.habitData[k]));});
+        if(!d.habitData?.wt_focus_credits_v1) localStorage.removeItem("wt_focus_credits_v1");
         if(d.archivedData&&typeof d.archivedData==="object")
           ARCHIVED_KEYS.forEach(k=>{if(typeof d.archivedData[k]==="string")localStorage.setItem(k,d.archivedData[k]);});
         // 読書記録(wt_reading_v1)。これを含まない古いバックアップでは今の読書記録をそのまま残す
@@ -539,7 +549,7 @@ function reloadFromStorage(){
   render();
 }
 window.addEventListener("storage",e=>{
-  if(["wt_records","wt_habits_v1","wt_habit_log_v1","wt_reward_v1","wt_todo_v1","wt_jobs_v1","wt_reading_v1","gym_home_v1"].includes(e.key))reloadFromStorage();
+  if([...TRACKER_KEYS,"wt_records","wt_reading_v1","gym_home_v1"].includes(e.key))reloadFromStorage();
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)reloadFromStorage();});
 window.addEventListener("pageshow",e=>{if(e.persisted)reloadFromStorage();});
@@ -771,6 +781,9 @@ import { assignedJob, inferTaskJob, jobsModel, jobItemId } from "./js/jobs-model
 import { JOBS, jobById } from "./js/jobs-stats.mjs";
 import * as Q from "./js/quest-core.mjs";
 import * as T from "./js/todo-core.mjs";
+import * as F from "./js/focus-plan.mjs";
+import { reconcileManual } from "./js/focus-credit.mjs";
+import { createFocus } from "./js/focus-ui.mjs";
 import * as RC from "./js/reading-core.mjs";
 import * as HW from "./js/home-workout-core.mjs";
 
@@ -832,7 +845,11 @@ function loadState() {
   return s;
 }
 function saveHabits(list) { write(H.KEYS.habits, { habits: list }); }
-function saveTodo(t) { write(T.KEY, t); }
+const focus = createFocus({
+  read, write, el, btn, sheet, closeSheet, loadState, completeTask, render,
+  toast: showToast, getRecords: () => records, setRecords: value => { records = value; persist(); },
+  jobOf: (kind, item) => jobById(assignedJob(kind, item, read(JOB_KEY) || {}))
+});
 function curDay(s) {
   if (lastToday !== s.today) { selDay = null; stripRight = 0; lastToday = s.today; }
   return selDay && selDay <= s.today ? selDay : s.today;
@@ -888,6 +905,9 @@ function applyChange(h, day, op) {
     write(H.KEYS.log, H.setLogValue(s0.log, day, h.id, n));
   }
   const s1 = loadState();
+  const ledger = read(F.CREDITS);
+  const next = reconcileManual({ habit: h, day, records, log: s1.log, ledger });
+  if (next !== ledger) write(F.CREDITS, next);
   render();
   feedback(h, day, s0, s1);
 }
@@ -1005,41 +1025,44 @@ function renderToday() {
   sum.appendChild(scope);
   v.appendChild(sum);
 
-  renderTasks(v, selected, day);
-  v.appendChild(sectionHead("習慣", "習慣を追加", () => openEditor(null, createInScope("habit"))));
-  if (!shown.length) v.appendChild(el("div", "hb-empty", "習慣がまだありません。<br>＋ から追加しましょう。"));
-  main.forEach(h => v.appendChild(habitCard(h, day, ctx)));
-  if (off.length) {
-    v.appendChild(el("p", "hb-group", "予定外の習慣"));
-    off.forEach(h => v.appendChild(habitCard(h, day, ctx, true)));
-  }
-  renderRoutines(v, selected, day);
-  if (todayScope === "all" || active.some(h => h.link === "reading")) {
-    window.ReadingUI?.renderTodayBooks(v, day);
-  }
-  if (todayScope === "all") {
-    // 既存の並びと操作を保ち、カード上に所属だけ添える。
-    const tags = (selector,kind,rows,field,target) => {
-      const byId = new Map(rows.map(row => [String(row.id),row]));
-      v.querySelectorAll(selector).forEach(card => {
-        const row = byId.get(card.dataset[field]);
-        if (!row) return;
-        const job = jobById(assignedJob(kind,row,owners));
-        const name = card.querySelector(target);
-        if (!name || !job) return;
-        const tag = el("span","job-tag",job.name);
-        tag.style.setProperty("--tone",job.spot);
-        name.after(tag);
-      });
-    };
-    tags(".hb-card[data-hid]","habit",active,"hid",".hb-name");
-    tags(".td-tbox","task",s.todo.tasks,"tid",".td-task .hb-name");
-    tags(".td-routine","routine",s.todo.routines,"rid",".td-rname");
-  }
-  const archived = s.habits.filter(h => h.archived);
-  if (todayScope === "all" && archived.length) {
-    const a = el("button", "hb-link", `アーカイブした習慣（${archived.length}）`); a.type = "button";
-    a.onclick = openArchived; v.appendChild(a);
+  const filtered = focus.mount(v, selected, active, ctx, day, revealFocus);
+  if (!filtered) {
+    renderTasks(v, selected, day, s.todo);
+    v.appendChild(sectionHead("習慣", "習慣を追加", () => openEditor(null, createInScope("habit"))));
+    if (!shown.length) v.appendChild(el("div", "hb-empty", "習慣がまだありません。<br>＋ から追加しましょう。"));
+    main.forEach(h => v.appendChild(habitCard(h, day, ctx)));
+    if (off.length) {
+      v.appendChild(el("p", "hb-group", "予定外の習慣"));
+      off.forEach(h => v.appendChild(habitCard(h, day, ctx, true)));
+    }
+    renderRoutines(v, selected, day);
+    if (todayScope === "all" || active.some(h => h.link === "reading")) {
+      window.ReadingUI?.renderTodayBooks(v, day);
+    }
+    if (todayScope === "all") {
+      // 既存の並びと操作を保ち、カード上に所属だけ添える。
+      const tags = (selector,kind,rows,field,target) => {
+        const byId = new Map(rows.map(row => [String(row.id),row]));
+        v.querySelectorAll(selector).forEach(card => {
+          const row = byId.get(card.dataset[field]);
+          if (!row) return;
+          const job = jobById(assignedJob(kind,row,owners));
+          const name = card.querySelector(target);
+          if (!name || !job) return;
+          const tag = el("span","job-tag",job.name);
+          tag.style.setProperty("--tone",job.spot);
+          name.after(tag);
+        });
+      };
+      tags(".hb-card[data-hid]","habit",active,"hid",".hb-name");
+      tags(".td-tbox","task",s.todo.tasks,"tid",".td-task .hb-name");
+      tags(".td-routine","routine",s.todo.routines,"rid",".td-rname");
+    }
+    const archived = s.habits.filter(h => h.archived);
+    if (todayScope === "all" && archived.length) {
+      const a = el("button", "hb-link", `アーカイブした習慣（${archived.length}）`); a.type = "button";
+      a.onclick = openArchived; v.appendChild(a);
+    }
   }
   cont.appendChild(v);
   v.scrollTop = keep;
@@ -1053,6 +1076,15 @@ function renderToday() {
   bindDaySwipe(v, s.today, day);
   // ステップを足した直後は、続けて入力できるよう同じ欄に戻す
   if (refocusTask) { v.querySelector(`.td-tbox[data-tid="${refocusTask}"] .td-addstep input`)?.focus(); refocusTask = null; }
+}
+function revealFocus(target) {
+  focus.reveal();
+  if (target.kind !== "habit") openTaskIds.add(target.id);
+  renderToday();
+  if (target.kind === "habit") return openDetail(target.id, loadState().today);
+  const card = document.querySelector(`.td-tbox[data-tid="${CSS.escape(target.id)}"]`);
+  const step = target.stepId && card?.querySelector(`[data-step-id="${CSS.escape(target.stepId)}"]`);
+  (step || card)?.scrollIntoView({ block:"center" });
 }
 // 習慣の一覧を左右にスワイプすると前の日/次の日へ(縦スクロールや日付ストリップの上では反応しない)
 function bindDaySwipe(v, today, day) {
@@ -1097,6 +1129,8 @@ function habitCard(h, day, ctx, isOff = false) {
     <button type="button" class="hb-ring" aria-label="${esc(h.name)}を${ach ? "記録済み。タップで変更" : "記録"}">
       ${ringSvg(52, 4, Math.min(1, p / t), h.color)}<span class="hb-glyph">${glyph}</span></button>`;
   const ring = c.querySelector(".hb-ring");
+  focus.describe(c.querySelector(".hb-main"), F.habit(h.id));
+  if (day === ctx.today && !ach && !rest) ring.before(focus.play(F.habit(h.id), h.name));
   bindRing(ring, () => quickTap(h, day), h.freq.type === "weekly" ? null : () => applyRest(h, day, !H.isRest(h, day, ctx)));
   c.onclick = () => openDetail(h.id, day);
   c.onkeydown = e => { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDetail(h.id, day); } };
@@ -1171,6 +1205,11 @@ function openDetail(hid, day) {
     box.appendChild(head);
     box.appendChild(el("p", "modal-sub", esc(`${dayLabel(day, s.today)} · ${H.freqLabel(h)} · ${goalText(h)}`
       + (h.link ? ` · 「${H.LINKS[h.link].label}」の記録と連動` : ""))));
+    if (day === s.today && !h.archived) {
+      const options = el("div", "fp-shortcuts");
+      options.append(focus.setting(F.habit(h.id), h.name), focus.play(F.habit(h.id), h.name, "集中タイマー"));
+      box.appendChild(options);
+    }
     box.appendChild(el("div", "hb-big", h.goal.type === "check"
       ? (ach ? "✓ 達成" : "未達成") : `${p}<small>/ ${t}${H.unitLabel(h)}</small>`));
 
@@ -1374,7 +1413,7 @@ function move(id, dir) {
 // 変更を保存して描き直し、増えた/減ったゴールドを知らせる
 function changeTodo(fn, msg, after) {
   const s0 = loadState(), before = H.balance(s0.reward);
-  saveTodo(fn(s0.todo, s0));
+  focus.saveTodo(fn(s0.todo, s0), s0);
   render();
   if (after) after();
   const d = H.balance(loadState().reward) - before;
@@ -1524,11 +1563,10 @@ function openRoutineEditor(rid, avoid = false, created, startDay) {
 // 開いているタスク(タップでステップを下に広げる)と、追加後に入力欄へ戻すタスク
 const openTaskIds = new Set();
 let refocusTask = null;
-function renderTasks(v, s, day) {
-  const open = T.openTasks(s.todo), done = T.doneTasks(s.todo);
-  v.appendChild(sectionHead("大きなタスク", "大きなタスクを追加", () => openTaskCreate(todayScope)));
-  const list = [...open, ...done.filter(t => t.doneOn === day)];
-  list.forEach(t => v.appendChild(taskBox(t, s, day)));
+function renderTasks(v, s, day, all) {
+  const done = T.doneTasks(s.todo);
+  const head = sectionHead("大きなタスク", "大きなタスクを追加", () => openTaskCreate(todayScope));
+  focus.tasks(v, head, s.todo, all, t => taskBox(t, s, day), day);
   if (done.length) {
     const a = btn(`完了したタスク（${done.length}）`, "hb-link", openDoneTasks);
     a.classList.add("td-donelink");
@@ -1558,6 +1596,8 @@ function taskBox(t, s, day) {
     <div class="td-ticon" role="img" aria-label="ステップ ${p.done}/${p.total}">${ringSvg(52, 4, t.doneOn ? 1 : p.total ? p.done / p.total : 0, "#80a7d9")}<span aria-hidden="true">${esc(t.icon)}</span></div>
     <div class="hb-main"><div class="hb-name">${esc(t.name)}</div><div class="hb-sub">${taskSub(t, s.today)}</div></div>
     <span class="td-go" aria-hidden="true">${isOpen ? "⌃" : "⌄"}</span>`;
+  focus.describe(c.querySelector(".hb-main"), F.task(t.id));
+  if (day === s.today && !t.doneOn) c.querySelector(".td-go").before(focus.play(F.task(t.id), t.name));
   const toggle = () => { if (isOpen) openTaskIds.delete(t.id); else openTaskIds.add(t.id); renderToday(); };
   c.onclick = toggle;
   c.onkeydown = e => { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } };
@@ -1572,7 +1612,11 @@ function taskBox(t, s, day) {
       { "aria-label": `${st.name}を${st.doneOn ? "記録済み。タップで取り消し" : "記録"}`, "aria-pressed": String(!!st.doneOn) });
     const nm = el("span", "td-stname", `<span>${esc(st.name)}</span>` + (st.doneOn ? `<small>${esc(dayLabel(st.doneOn, s.today))}</small>` : ""));
     nm.onclick = () => ck.click();
+    r.dataset.stepId = st.id;
     r.appendChild(nm);
+    const target = F.step(t.id, st.id);
+    focus.describe(nm, target);
+    if (day === s.today && !t.doneOn && !st.doneOn) r.append(focus.setting(target, st.name), focus.play(target, st.name));
     r.appendChild(ck);
     body.appendChild(r);
   });
@@ -1592,6 +1636,7 @@ function taskBox(t, s, day) {
   if (mark !== s.today) body.appendChild(el("p", "hb-note", `チェックすると ${esc(dayLabel(mark, s.today))} に済ませたことになります。`));
   const foot = el("div", "td-tfoot");
   foot.appendChild(btn("✏️ 編集", "td-tbtn", () => openTaskEdit(t.id)));
+  if (!t.doneOn) foot.appendChild(focus.setting(F.task(t.id), t.name));
   foot.appendChild(t.doneOn
     ? btn("未完了に戻す", "td-tbtn", () => changeTodo(x => T.setTaskDone(x, t.id, null), "未完了に戻しました"))
     : btn("🎉 完了にする", "td-tbtn primary", () => completeTask(t, mark)));
@@ -1619,6 +1664,8 @@ function openTaskCreate(initialJob = "auto") {
       if (!draft.name.trim()) { msg = "名前を入れてください"; draw(); return; }
       const id = "t_" + Date.now().toString(36);
       const steps = draft.steps.split("\n").map(x => x.trim()).filter(Boolean).map(x => ({ name: x }));
+      if (!focus.savePlan(F.task(id), draft.focus)) return;
+      focus.reveal();
       openTaskIds.add(id);
       assignJob("task",id,draft.jobChoice);
       closeSheet();
@@ -1631,9 +1678,9 @@ function openTaskCreate(initialJob = "auto") {
 }
 // タスク完了: 保存してから演出を出す(ゴールドは実際に増えた分。8日以上前の日なら入らない)
 function completeTask(t, mark) {
-  const before = H.balance(loadState().reward);
+  const s = loadState(), before = H.balance(s.reward);
   openTaskIds.delete(t.id);
-  saveTodo(T.setTaskDone(loadState().todo, t.id, mark));
+  focus.saveTodo(T.setTaskDone(s.todo, t.id, mark), s);
   render();
   const gained = H.balance(loadState().reward) - before;
   const p = T.taskProgress(t);
@@ -1678,6 +1725,7 @@ function taskFields(box, draft, draw) {
   dr.appendChild(due);
   if (draft.due) dr.appendChild(btn("期限なし", "btn btn-secondary", () => { draft.due = ""; draw(); }));
   box.appendChild(dr);
+  focus.taskFields(box, draft);
   box.appendChild(el("span", "field-label", "完了したときのゴールド"));
   box.appendChild(stepper(draft.reward, 0, T.GOLD_T.taskMax, "G", n => { draft.reward = n; }, 10));
   box.appendChild(el("p", "hb-note td-reward-note", "大きさに合わせて。目安：数日で終わるもの 30〜50G、何週間もかかるもの 100〜300G"));
@@ -1719,8 +1767,9 @@ function openTaskEdit(tid) {
     row.appendChild(btn("保存", "btn btn-primary", () => {
       if (!draft.name.trim()) { msg = "名前を入れてください"; draw(); return; }
       if (T.isRetiredTaskId(loadState().todo, tid)) { msg = "このタスクは統合済みです。入力は保存せず残しています。閉じて統合先を確認してください。"; draw(); return; }
+      if (!focus.savePlan(F.task(tid), draft.focus)) return;
       closeSheet();
-      const { jobChoice, ...fields } = draft;
+      const { jobChoice, focus: plan, ...fields } = draft;
       assignJob("task",tid,jobChoice);
       changeTodo((x, s) => T.saveTask(x, { ...fields, name: draft.name.trim(), due: draft.due || null }, s.today), "✅ タスクを更新しました");
     }));
@@ -2126,6 +2175,7 @@ function createWeeklyJobsBridge({ onChange }) {
       }
     }
     if (kind === "task") {
+      if (action === "focus") return navigate("today", s.today, job).then(() => revealFocus(F.task(id)));
       if (action === "edit" || action === "detail") return openTaskEdit(id);
       if (action === "step" && item.steps.some(step => step.id === stepId)) {
         return changeTodo(t => T.toggleStep(t, id, stepId, day));
@@ -2201,6 +2251,7 @@ document.getElementById("tabbar").addEventListener("click", event => {
   const next = button.dataset.tab;
   if (next === tab && next === "today") {
     todayScope = "all";
+    focus.reset();
     showDay(H.keyOfDate(new Date()), H.keyOfDate(new Date()));
     document.getElementById("today-view").scrollTop = 0;
   } else navigate(next);

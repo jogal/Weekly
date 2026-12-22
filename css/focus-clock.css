@@ -1,0 +1,97 @@
+/* 今日の計測バーと、既存のシートに開く集中タイマー */
+.fc-strip, .fc-panel {
+  --fc-accent: #ffbf9b;
+  --fc-ink: color-mix(in srgb,var(--fc-accent) 64%,white);
+  color: #fff;
+  font: 400 14px/1.5 "Weekly Noto","Noto Sans JP",sans-serif;
+}
+.fc-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 13px;
+  background: linear-gradient(95deg,color-mix(in srgb,var(--fc-accent) 16%,#161c32),#151b32);
+  border: 1px solid color-mix(in srgb,var(--fc-accent) 40%,transparent);
+  border-radius: 16px;
+  margin: 0 0 10px;
+  cursor: pointer;
+}
+.fc-state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--fc-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fc-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fc-accent);
+  box-shadow: 0 0 10px var(--fc-ink);
+}
+.fc-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 13px; }
+.fc-time { font: 300 20px/1.2 "Weekly Outfit",sans-serif; font-variant-numeric: tabular-nums; }
+.fc-arrow { font: 400 22px "Weekly Outfit",sans-serif; color: var(--fc-ink); }
+#hb-sheet .modal-box:has(.fc-panel) {
+  background: linear-gradient(150deg,#222b49,#13172c 60%);
+  border-color: #ffffff28;
+  border-radius: 26px;
+  padding: 14px 20px;
+  overscroll-behavior: contain;
+}
+.fc-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: radial-gradient(ellipse at top left,color-mix(in srgb,var(--fc-accent) 12%,transparent),transparent 65%);
+  margin: -14px -20px;
+  padding: 14px 20px;
+}
+.fc-panel button {
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 13px;
+}
+.fc-panel button:active, .fc-strip:active { opacity: .72; }
+.fc-head, .fc-actions, .fc-check, .fc-line { display: flex; align-items: center; gap: 10px; }
+.fc-head { justify-content: space-between; }
+.fc-panel .fc-close { font-size: 12px; color: #d8dcf4; margin-right: -10px; }
+.fc-name { margin: 6px 0 0; font-size: 20px; font-weight: 600; }
+.fc-notice, .fc-credit { font-size: 13px; color: var(--fc-ink); margin: 11px 0; }
+.fc-notice { color: #ffdfba; }
+.fc-hint { margin: 5px 0 0; color: #c0c7e0; font-size: 12px; line-height: 1.65; }
+.fc-panel .fc-time { font-size: clamp(42px,13vw,56px); font-weight: 200; text-align: center; color: var(--fc-ink); margin: 18px 0; }
+.fc-actions { margin: 18px 0 10px; }
+.fc-actions button { flex: 1; min-height: 48px; font-weight: 600; }
+.fc-actions .fc-primary { background: var(--fc-ink); color: #121627; }
+.fc-actions .fc-secondary { border: 1px solid #ffffff32; background: #ffffff08; }
+.fc-memo { display: block; margin-top: 22px; color: #e0e5fb; font-size: 13px; }
+.fc-note, .fc-minutes, .fc-date {
+  display: block;
+  font: 400 16px/1.45 "Weekly Noto","Noto Sans JP",sans-serif;
+  color: white;
+  background: #0d132988;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 10px;
+}
+.fc-note { width: 100%; margin-top: 7px; resize: vertical; }
+.fc-note::placeholder { color: #a3acc8; font-size: 14px; }
+.fc-panel .fc-discard { display: block; margin: 6px auto -4px; color: #ffbdb4; font-size: 12px; }
+.fc-line { margin-top: 16px; }
+.fc-minutes, .fc-date { margin-left: auto; min-height: 44px; }
+.fc-date { max-width: 73%; font-size: 16px; }
+.fc-minutes { width: 92px; text-align: center; font: 400 22px "Weekly Outfit",sans-serif; }
+.fc-check { min-height: 44px; cursor: pointer; }
+.fc-complete { margin: 0; flex: none; width: 21px; height: 21px; accent-color: var(--fc-ink); }
