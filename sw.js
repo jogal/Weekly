@@ -1,6 +1,13 @@
-const CACHE = "weekly-quest-v109";
+const CACHE = "weekly-quest-v110";
 const ASSETS = [
   "./tracker.html",
+  "./css/focus.css",
+  "./css/focus-clock.css",
+  "./js/focus-plan.mjs",
+  "./js/focus-credit.mjs",
+  "./js/focus-clock.mjs",
+  "./js/focus-session.mjs",
+  "./js/focus-ui.mjs",
   "./css/private-sync.css",
   "./js/private-sync-client.mjs",
   "./js/private-sync-protocol.mjs",

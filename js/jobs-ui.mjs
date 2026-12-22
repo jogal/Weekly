@@ -897,6 +897,7 @@ export async function mountJobs(host, bridge, navigate) {
         <button data-finish="${t.id}" class="action" ${!finished && n < all ? 'disabled' : ''}>
           ${finished ? `${stamp(t.doneOn)} の完了を取り消す` : n < all ? `あと${all-n}ステップ` : `タスクを完了　+${t.xp} XP`}
         </button>`}
+      ${!t.doneOn ? `<button data-focus-task="${t.id}" class="text-button">「今日」で計測・習慣連動</button>` : ''}
       <button data-edit="${t.id}" class="text-button">${icon('pencil',15)} タスクを編集</button>`, 'entry-panel task-panel');
     dialog.dataset.task = t.id;
     const form = $('.step-add',dialog);
@@ -966,10 +967,13 @@ export async function mountJobs(host, bridge, navigate) {
       if (!overlay.hidden) dismiss();
       bridge.act({action:'add', kind:d.type, job:d.add, day:day, avoid:'avoid' in d});
     } else {
-      const item = findItem(d.open || d.mark || d.edit || d.task || d.finish);
+      const item = findItem(d.open || d.mark || d.edit || d.task || d.finish || d.focusTask);
       if (!item) return false;
       const info = {kind:item.kind, id:item.sourceId, day:day};
-      if (d.open && item.kind === 'task') showTask(item);
+      if (d.focusTask) {
+        dismiss();
+        bridge.act({...info, action:'focus', job:item.job});
+      } else if (d.open && item.kind === 'task') showTask(item);
       else if (d.task) {
         const part = item.steps[Number(d.sub)];
         if (part) bridge.act({...info, action:'step', stepId:part.id});

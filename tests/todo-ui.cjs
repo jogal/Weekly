@@ -164,7 +164,7 @@ const server = http.createServer((req, res) => {
   // 5) 大きなタスクを追加(期限3日後、ステップ3つ) → 習慣より上に出て、開いた状態でステップが並ぶ
   await p.locator('.td-plus[aria-label="大きなタスクを追加"]').click();
   await p.locator('#hb-sheet input.field-input').first().fill('症例報告');
-  await p.locator('#hb-sheet input[type="date"]').fill('2026-10-21');
+  await p.locator('#hb-sheet input[aria-label="期限"]').fill('2026-10-21');
   await p.locator('#hb-sheet textarea').fill('文献を読む\n図1を作る\n\n考察を書く');
   // 完了したときのゴールドはタスクごとに決める(初期値30G)
   assert.equal(await p.locator('#hb-sheet .hb-step input').inputValue(), '30');
