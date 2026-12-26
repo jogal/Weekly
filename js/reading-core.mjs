@@ -66,6 +66,24 @@ export function pageAt(book, day) {
   const e = book.log[day];
   return Math.max(pageBefore(book, day), e ? e.page : 0);
 }
+
+// 差分入力の起点はその日の記録を含む。後日分のページを横取りしない範囲で遡って記録する。
+export function readingRange(book, day) {
+  const before = pageBefore(book, day);
+  const start = pageAt(book, day);
+  const next = Object.keys(book.log).filter(k => k > day).sort()[0];
+  const limit = book.pages || 20000;
+  const max = next ? Math.max(start, Math.min(limit, book.log[next].page)) : limit;
+  return { before, start, max };
+}
+
+// 空欄や小数を「0ページ＝記録削除」として扱わない。全角の数字はそのまま入力できる。
+export function pageEntry({ before, start, max }, mode, raw) {
+  const digits = String(raw ?? "").trim().replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xff10));
+  if (!/^\d+$/.test(digits) || !["page", "add"].includes(mode)) return null;
+  const page = Number(digits) + (mode === "add" ? start : 0);
+  return Number.isSafeInteger(page) && page >= before && page <= max ? page : null;
+}
 // その日に進んだページ数(前より戻した日は 0)
 export function readOn(book, day) {
   const e = book.log[day];

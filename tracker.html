@@ -1152,10 +1152,7 @@ function quickTap(h, day) {
   const s = loadState(), ctx = ctxOf(s);
   const p = H.progressOf(h, day, ctx), t = H.targetOf(h);
   if (h.link === "workout") return openDetail(h.id, day);
-  if (h.link === "reading") { // 読書中の本が1冊ならそのページ記録を開く。それ以外は詳細で本を選ぶ
-    const rb = RC.booksOn(readingBooks(s.today), day).filter(b => b.status === "reading");
-    return rb.length === 1 && window.ReadingUI ? window.ReadingUI.openPage(rb[0].id, day) : openDetail(h.id, day);
-  }
+  if (h.link === "reading") return window.ReadingUI?.openReading(day);
   if (h.goal.type === "minutes") return p >= t ? openDetail(h.id, day) : applyChange(h, day, { set: t });
   if (h.goal.type === "count") return applyChange(h, day, { delta: 1 });
   applyChange(h, day, { toggle: true });
@@ -1215,9 +1212,12 @@ function openDetail(hid, day) {
 
     const ctrl = el("div", "hb-ctrl");
     if (h.link === "reading") { // 読書は本ごとに「何ページまで進んだか」を記録する(本棚と同じ記録)
-      const rb = RC.booksOn(readingBooks(s.today), day).filter(b => b.status === "reading");
-      rb.forEach(b => ctrl.appendChild(btn(`📖 ${b.title} p.${RC.pageAt(b, day)}`, "", () => window.ReadingUI?.openPage(b.id, day))));
-      ctrl.appendChild(btn("＋ 本を追加", rb.length ? "" : "on", () => window.ReadingUI?.openEditor(null, { status: "reading", day })));
+      const rb = RC.sortBooks(readingBooks(s.today), "reading");
+      const open = fn => { closeSheet(); fn(); };
+      rb.forEach(b => ctrl.appendChild(btn(`📖 ${esc(b.title)} p.${RC.pageAt(b, day)}`, "",
+        () => open(() => window.ReadingUI?.openPage(b.id, day)))));
+      ctrl.appendChild(btn("＋ 本を追加", rb.length ? "" : "on",
+        () => open(() => window.ReadingUI?.openEditor(null, { status: "reading", day }))));
     } else if (h.link === "workout") {
       const wd = records?.[H.mondayOf(day)]?.[H.DAY_KEYS[H.weekdayIdx(day)]] || {};
       WORKOUT_PARTS.forEach(part => {

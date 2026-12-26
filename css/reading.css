@@ -14,8 +14,6 @@
 .rd-add { display:flex; gap:8px; align-items:flex-start; }
 .rd-add .rd-date { flex:1; }
 .rd-add-btn { flex:0 0 auto; padding:10px 12px; }
-.rd-page { text-align:center; max-width:140px; display:block; margin:0 auto 10px; }
-.rd-center { text-align:center; }
 .rd-warn { color:#f0a07a; }
 .rd-review { font-size:12px; color:var(--txt); margin-top:6px; line-height:1.6; white-space:pre-wrap; }
 .rd-log { margin:4px 0 6px; }
@@ -33,6 +31,194 @@
 .rd-month-l { font-size:9px; color:var(--faint); }
 /* 今日タブ */
 .rd-today { margin-top:6px; }
-.rd-book { width:100%; text-align:left; color:var(--txt); font:inherit; cursor:pointer; }
-.rd-book .rd-bar { margin-top:6px; }
-.rd-pct { font:600 15px var(--cond); color:var(--dim); min-width:44px; text-align:right; }
+/* 本棚・今日のリストでは、詳細と記録のボタンを分けて置く。 */
+.rd-shelf-entry, .rd-log-edit, .rd-book { display:flex; align-items:center; min-width:0; gap:10px; }
+.rd-shelf-entry { border-bottom:1px solid var(--line); }
+.rd-shelf-entry .rd-row { flex:1; min-width:0; border:0; }
+.rd-shelf-entry .rd-chev { display:none; }
+.rd-pick .rd-row[hidden] { display:none; }
+.rd-pick .rd-sub { display:block; }
+.rd-log-edit, .rd-book {
+  flex:1;
+  padding:0;
+  background:none;
+  border:0;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  min-height:44px;
+}
+.rd-book .rd-bar { margin-top:7px; }
+.rd-book .rd-bar div { background:#ffcc7f; }
+.rd-book .hb-icon { font-size:20px; }
+.rd-book .hb-sub { line-height:1.65; }
+.rd-pct { font:500 15px var(--cond); color:var(--dim); }
+.rd-quick, .rd-action {
+  flex:none;
+  min-height:46px;
+  min-width:54px;
+  padding:5px 9px;
+  background:#ffc37015;
+  border:1px solid #ffc37033;
+  border-radius:14px;
+  color:#ffda92;
+  font:500 17px/1.2 "Weekly Outfit",sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.rd-action { font-weight:500; font-family:inherit; font-size:13px; }
+.rd-quick small { display:block; font:400 10px/1.4 "Weekly Noto",sans-serif; }
+.rd-notice {
+  position:fixed;
+  top:calc(58px + env(safe-area-inset-top));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(92vw,396px);
+  padding:4px 5px 4px 14px;
+  display:flex;
+  gap:5px;
+  align-items:center;
+  justify-content:space-between;
+  background:#2b3554;
+  color:#fff;
+  border:1px solid #ffffff29;
+  border-radius:16px;
+  box-shadow:0 12px 28px #0006;
+  z-index:90;
+  font-size:13px;
+}
+.rd-notice button {
+  min-height:44px;
+  background:none;
+  color:#ffda92;
+  font-size:13px;
+  font-weight:600;
+  border:none;
+  padding:0 12px;
+  white-space:nowrap;
+  cursor:pointer;
+}
+
+/* 読書記録の入力 */
+#rd-sheet .modal-box:has(.rd-entry) {
+  width:min(382px,100%);
+  padding:12px 18px 10px;
+  background:radial-gradient(ellipse at top right,#44385866,transparent 65%),linear-gradient(145deg,#222a47,#141a2e 84%);
+  border:1px solid #ffffff24;
+  border-radius:26px;
+  overscroll-behavior:contain;
+  box-shadow:0 20px 80px #04071799;
+}
+.rd-entry {
+  --ink:#ffe0ac;
+  --muted:#c3cce6;
+  --hairline:#ffffff1a;
+  color:#fff;
+  line-height:1.5;
+  font-family:"Weekly Noto","Noto Sans JP",sans-serif;
+}
+.rd-top, .rd-number, .rd-result, .rd-footer, .rd-modes {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.rd-entry .rd-title { margin:1px 0 16px; font-weight:500; font-size:18px; letter-spacing:.02em; }
+.rd-day {
+  position:relative;
+  display:flex;
+  align-items:center;
+  min-height:42px;
+  gap:8px;
+  font-size:13px;
+  color:var(--ink);
+}
+.rd-day input { position:absolute; inset:0; width:100%; min-width:0; height:100%; opacity:0; cursor:pointer; }
+.rd-day input::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; cursor:pointer; }
+.rd-day:focus-within { outline:2px solid var(--ink); border-radius:6px; }
+.rd-entry button { cursor:pointer; touch-action:manipulation; min-height:44px; }
+.rd-entry .rd-close, .rd-secondary, .rd-modes button {
+  padding:0;
+  background:none;
+  border:0;
+  border-radius:11px;
+  color:var(--muted);
+  font-weight:500;
+  font-family:inherit;
+  font-size:13px;
+}
+.rd-entry .rd-close { width:44px; font:300 26px/1 system-ui; margin-right:-10px; }
+.rd-modes { padding:4px; gap:4px; background:#090e238f; border-radius:15px; }
+.rd-modes button { flex:1; }
+.rd-modes button[aria-pressed=true] { color:#fff; background:#ffffff20; box-shadow:0 2px 7px #0002; }
+.rd-number {
+  cursor:text;
+  margin-top:10px;
+  background:#10162c99;
+  padding:0 16px;
+  min-height:74px;
+  gap:8px;
+  border:1px solid var(--hairline);
+  border-radius:16px;
+  color:var(--muted);
+  font-size:14px;
+  white-space:nowrap;
+}
+.rd-number:focus-within { border-color:#ffd49899; }
+.rd-number .rd-page {
+  flex:1;
+  min-width:0;
+  width:100%;
+  text-align:right;
+  caret-color:#ffc570;
+  color:#fff;
+  background:none;
+  border:none;
+  outline:none;
+  padding:0;
+  font:300 40px/1.2 "Weekly Outfit",sans-serif;
+}
+.rd-steps.hb-ctrl { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin:9px 0 16px; }
+.rd-steps.hb-ctrl button {
+  min-width:0;
+  color:var(--ink);
+  font:500 15px/1 "Weekly Outfit",sans-serif;
+  background:#ffddaa10;
+  border:1px solid #ffe1b71c;
+  padding:0;
+}
+.rd-steps.hb-ctrl button:nth-child(-n+2) { background:#ffffff08; color:var(--muted); border-color:var(--hairline); }
+.rd-preview { margin-bottom:18px; }
+.rd-result { gap:3px 8px; flex-wrap:wrap; font-size:12px; }
+.rd-path { color:var(--muted); }
+.rd-feedback { color:var(--ink); }
+.rd-feedback.rd-warn { color:#ffb99f; }
+.rd-entry .rd-bar { margin-top:10px; }
+.rd-entry .rd-bar div { background:linear-gradient(90deg,#ef995f,#ffe097); }
+.rd-entry .rd-save {
+  display:block;
+  width:100%;
+  min-height:48px;
+  margin-top:0;
+  border:0;
+  border-radius:15px;
+  font-size:15px;
+  background:linear-gradient(105deg,#ffdf9c,#ffbc87);
+  color:#261b1a;
+}
+.rd-entry .rd-save:disabled { background:#ffffff17; color:#bdc7e1; }
+.rd-entry .rd-secondary { flex:1; margin-top:5px; }
+.rd-entry .rd-secondary + .rd-secondary { border-radius:0; border-left:1px solid var(--hairline); }
+.rd-entry button:disabled:not(.rd-save) { opacity:.38; cursor:default; }
+@media (max-width:350px) {
+  #rd-sheet .modal-box:has(.rd-entry) { padding-inline:12px; }
+  .rd-steps.hb-ctrl { gap:3px; }
+  .rd-steps.hb-ctrl button { font-size:14px; }
+  .rd-number .rd-page { font-size:34px; }
+}
+@media (max-height:560px) {
+  .rd-entry .rd-title { margin-bottom:7px; font-size:16px; }
+  .rd-number { min-height:56px; }
+  .rd-preview { margin-bottom:8px; }
+  .rd-steps.hb-ctrl { margin-bottom:8px; }
+}

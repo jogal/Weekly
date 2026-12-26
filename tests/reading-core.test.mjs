@@ -36,6 +36,60 @@ test('setPage records the page reached; pages read are the gain over the previou
   assert.equal(R.setPage(b, TODAY, 5000).log[TODAY].page, 300, 'capped at the total pages');
 });
 
+test('page entry accepts full-width digits, keeps zero distinct from blank and rejects invalid input', () => {
+  const range = R.readingRange(book({ pages: 0 }), TODAY);
+  assert.deepEqual(range, { before: 0, start: 0, max: 20000 });
+  for (const mode of ['page', 'add']) {
+    assert.equal(R.pageEntry(range, mode, '0'), 0);
+    assert.equal(R.pageEntry(range, mode, '　１２３ '), 123);
+    assert.equal(R.pageEntry(range, mode, '20000'), 20000);
+    for (const raw of ['', '   ', '-1', '2.5', '12p', '1e2', '20001']) {
+      assert.equal(R.pageEntry(range, mode, raw), null, mode + ' ' + raw);
+    }
+  }
+});
+
+test('same-day sessions add to the saved page, corrections replace it and gold carries over odd pages', () => {
+  let b = R.setPage(book(), '2026-10-17', 21);
+  b = R.setPage(b, TODAY, R.pageEntry(R.readingRange(b, TODAY), 'add', '1'));
+  assert.equal(R.bookDayGold(b, TODAY).g, 1);
+  const range = R.readingRange(b, TODAY);
+  assert.deepEqual(range, { before: 21, start: 22, max: 300 });
+  assert.equal(R.pageEntry(range, 'page', '20'), null);
+  assert.equal(R.pageEntry(range, 'page', '21'), 21);
+  assert.equal(R.pageEntry(range, 'add', '0'), 22);
+  assert.equal(R.pageEntry(range, 'add', '279'), null);
+  assert.equal(R.pageEntry(range, 'page', '32'), R.pageEntry(range, 'add', '１０'));
+  b = R.setPage(b, TODAY, R.pageEntry(range, 'add', '10'));
+  assert.equal(R.readOn(b, TODAY), 11);
+  assert.equal(R.bookDayGold(b, TODAY).g, 6);
+});
+
+test('backfill respects the next dated entry and does not lower the current page of older logs', () => {
+  const day = '2026-10-16';
+  const b = book({ log: {
+    [TODAY]: { page: 80 }, '2026-10-17': { page: 50 }, '2026-10-15': { page: 20 }
+  } });
+  const range = R.readingRange(b, day);
+  assert.deepEqual(range, { before: 20, start: 20, max: 50 });
+  assert.equal(R.pageEntry(range, 'page', '51'), null);
+  assert.equal(R.pageEntry(range, 'add', '31'), null);
+  assert.equal(R.pageEntry(range, 'add', '30'), 50);
+  const older = R.setPage(b, day, 60);
+  assert.deepEqual(R.readingRange(older, day), { before: 20, start: 60, max: 60 });
+});
+
+test('recording the last page waits for an explicit finish before granting the bonus', () => {
+  const b = R.setPage(book(), TODAY, 290);
+  const range = R.readingRange(b, TODAY);
+  const last = R.setPage(b, TODAY, R.pageEntry(range, 'add', '10'));
+  assert.equal(last.status, 'reading');
+  assert.equal(R.bookDayGold(last, TODAY).g, 150);
+  const finished = R.setStatus(last, 'done', TODAY);
+  assert.equal(R.bookDayGold(finished, TODAY).g, 225);
+  assert.equal(R.pageAt(R.setStatus(finished, 'reading', TODAY), TODAY), 300);
+});
+
 test('gold: 1G per 2 pages read (remainder carries over), quarter-pages bonus on the finish day', () => {
   let b = R.setPage(book(), '2026-10-16', 280);
   assert.deepEqual(R.bookDayGold(b, '2026-10-16'), { g: 140, streak: 0, unit: 'd', ms: 0, pages: 280, bonus: 0 });
