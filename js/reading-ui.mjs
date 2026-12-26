@@ -30,8 +30,9 @@ function updateBook(id, fn) {
 function refresh() { if (typeof render === "function") render(); }
 
 // ── sheet ──────────────────────────────────────────────────────────────────
-let seg = "reading", logDay = null;
+let seg = "reading";
 function sheet(build) {
+  document.getElementById("rd-undo")?.remove();
   let o = document.getElementById("rd-sheet");
   if (!o) {
     o = h("div", "overlay"); o.id = "rd-sheet"; o.style.display = "none";
@@ -40,15 +41,15 @@ function sheet(build) {
     document.body.appendChild(o);
   }
   const box = o.querySelector(".modal-box");
-  const keep = o.style.display === "flex" ? box.scrollTop : 0;
   box.innerHTML = "";
   build(box);
   o.style.display = "flex";
-  box.scrollTop = keep;
+  box.scrollTop = 0;
 }
 function closeSheet() {
   const o = document.getElementById("rd-sheet");
-  if (o && o.style.display !== "none") { o.style.display = "none"; refresh(); }
+  if (o) o.style.display = "none";
+  refresh(); // 今日の「+10ページ」はシートを開かずに保存する。
 }
 function button(label, cls, onClick, attrs = {}) {
   const b = h("button", cls || "", label); b.type = "button";
@@ -99,16 +100,21 @@ export function openShelf(s = seg) {
         <div class="rd-sub">${bookSub(b)}</div>${p != null && b.status === "reading" ? bar(p) : ""}
         ${b.status === "done" && b.review ? `<div class="rd-review">${esc(b.review)}</div>` : ""}</div>
         <span class="rd-chev" aria-hidden="true">›</span>`;
-      box.appendChild(row);
+      if (b.status === "reading") {
+        const entry = h("div", "rd-shelf-entry");
+        entry.append(row, button("記録", "rd-action", () => openPage(b.id, today()),
+          { "aria-label": `${b.title}を今日の読書に記録` }));
+        box.appendChild(entry);
+      } else box.appendChild(row);
     });
     box.appendChild(btnRow([button("＋ 本を追加", "btn btn-primary", () => openEditor(null)), closeBtn()]));
   });
 }
 
 // ── 本ごとの画面: 状態・記録・感想 ──────────────────────────────────────────
-export function openBook(id) {
+export function openBook(id, logDay = today()) {
   const t0 = today();
-  if (!logDay || logDay > t0) logDay = t0;
+  if (logDay > t0) logDay = t0;
   const draw = () => sheet(box => {
     const b = load().books.find(x => x.id === id);
     if (!b) { openShelf(); return; }
@@ -133,7 +139,10 @@ export function openBook(id) {
       const row = h("div", "rd-add");
       const date = h("input", "field-input rd-date"); date.type = "date"; date.max = t0; date.value = logDay;
       date.setAttribute("aria-label", "記録する日");
-      date.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(date.value)) logDay = date.value > t0 ? t0 : date.value; draw(); };
+      date.onchange = () => {
+        if (date.value && date.value <= t0) logDay = date.value;
+        else date.value = logDay;
+      };
       row.appendChild(date);
       row.appendChild(button("この日を記録", "btn btn-secondary rd-add-btn", () => openPage(id, logDay)));
       box.appendChild(row);
@@ -158,7 +167,9 @@ export function openBook(id) {
       const lst = h("div", "rd-log");
       days.slice(0, 30).forEach(k => {
         const n = R.readOn(b, k), r = h("div", "rd-log-row");
-        r.innerHTML = `<span>${slash(k)}</span><span>p.${b.log[k].page}${n ? `（+${n}）` : ""}</span>`;
+        const edit = button(`<span>${slash(k)}</span><span>p.${b.log[k].page}${n ? `（+${n}）` : ""}</span>`,
+          "rd-log-edit", () => openPage(id, k), { "aria-label": `${k} の記録を修正` });
+        r.appendChild(edit);
         r.appendChild(button("×", "hb-chip", async () => {
           if (!(await UIDialog.confirm(`${slash(k)} の記録を消しますか？`, { ok: "消す", danger: true }))) return;
           updateBook(id, x => R.removeLog(x, k)); draw();
@@ -173,48 +184,221 @@ export function openBook(id) {
   draw();
 }
 
-// ── その日に何ページまで進んだか ─────────────────────────────────────────────
-export function openPage(id, day) {
-  const t0 = today();
-  const b0 = load().books.find(x => x.id === id);
-  if (!b0) return;
-  let page = R.pageAt(b0, day);
-  const draw = () => sheet(box => {
-    const b = load().books.find(x => x.id === id);
-    const before = R.pageBefore(b, day), max = b.pages || 20000;
-    box.appendChild(h("div", "rd-head", `<div class="rd-title big">${esc(b.title)}</div><div class="rd-sub">${dayName(day, t0)}は何ページまで進みましたか？</div>`));
-    const big = h("div", "hb-big", `p.${page}${b.pages ? `<small>/ ${b.pages}</small>` : ""}`);
-    box.appendChild(big);
-    const n = Math.max(0, page - before);
-    const willGold = inGoldWindow(day, t0);
-    box.appendChild(h("p", "hb-note rd-center", n ? `この日 +${n}ページ${willGold ? ` ・ +${R.pagesGold(before, page)}G` : ""}` : before ? `前回は p.${before} まで` : "最初のページから数えます"));
-    const ctrl = h("div", "hb-ctrl");
-    [-10, -1, 1, 10].forEach(d => ctrl.appendChild(button(d > 0 ? `+${d}` : String(d), "", () => { page = Math.min(max, Math.max(0, page + d)); draw(); })));
-    box.appendChild(ctrl);
-    const inp = h("input", "field-input rd-page"); inp.type = "number"; inp.inputMode = "numeric"; inp.min = 0; inp.max = max; inp.value = page;
-    inp.setAttribute("aria-label", "進んだページ");
-    inp.onchange = () => { page = Math.min(max, Math.max(0, parseInt(inp.value, 10) || 0)); draw(); };
-    box.appendChild(inp);
-    if (!willGold) box.appendChild(h("p", "hb-note", `${SETTLE_WINDOW}日以上前の記録はゴールドには入りません（本棚と統計には残ります）。`));
-    const saveBtn = button("記録する", "btn btn-primary", () => {
-      const pg = Math.min(max, Math.max(0, parseInt(inp.value, 10) || 0));
-      const g0 = R.bookDayGold(b, day);
-      const nb = updateBook(id, x => R.setPage(x, day, pg));
-      gainToast(g0, R.bookDayGold(nb, day), day);
-      closeSheet();
-    });
-    const list = [saveBtn];
-    if (b.status === "reading") list.push(button("読了にする", "btn btn-secondary", () => {
-      const g0 = R.bookDayGold(b, day);
-      const nb = updateBook(id, x => R.setStatus(x, "done", day, t0));
-      const g1 = R.bookDayGold(nb, day);
-      if (typeof showToast === "function") showToast(inGoldWindow(day, t0) ? `🎉 読了！ +${(g1?.g || 0) - (g0?.g || 0)}G` : "🎉 読了！");
-      openBook(id);
-    }));
-    box.appendChild(btnRow(list));
-    box.appendChild(btnRow([button("本の詳細", "btn btn-secondary", () => openBook(id)), closeBtn()]));
+// 今日のカード・習慣・本棚から同じ記録を開く。複数冊なら最近読んだ順に選べる。
+export function openReading(day = today()) {
+  const books = R.sortBooks(load().books, "reading");
+  if (!books.length) return openEditor(null, { status: "reading", day });
+  if (books.length === 1) return openPage(books[0].id, day);
+  sheet(box => {
+    box.appendChild(h("h3", "modal-title", `${dayName(day, today())}の読書`));
+    const list = h("div", "rd-pick");
+    const empty = h("p", "hb-note", "一致する本がありません。");
+    empty.hidden = true;
+    if (books.length >= 5) {
+      const search = h("input", "field-input");
+      search.type = "search";
+      search.placeholder = "書名・著者で検索";
+      search.setAttribute("aria-label", search.placeholder);
+      search.oninput = () => {
+        const query = search.value.trim().toLowerCase();
+        books.forEach((b, i) => {
+          list.children[i].hidden = !(b.title + " " + b.author).toLowerCase().includes(query);
+        });
+        empty.hidden = [...list.children].some(row => !row.hidden);
+      };
+      box.appendChild(search);
+    }
+    for (const book of books) {
+      const page = R.pageAt(book, day);
+      list.appendChild(button(
+        `<span class="rd-main"><span class="rd-title">${esc(book.title)}</span>
+        <span class="rd-sub">${esc(book.author)}${book.author ? " ・ " : ""}${pageText(book, page)}</span></span><span class="rd-chev">›</span>`,
+        "rd-row", () => openPage(book.id, day)));
+    }
+    box.append(list, empty, btnRow([
+      button("＋ 本を追加", "btn btn-secondary", () => openEditor(null, { status: "reading", day })), closeBtn()
+    ]));
   });
-  draw();
+}
+
+// 書名やメモだけの変更は残し、別画面でページや読了状態が変わったら上書きしない。
+function saveProgress(book, day, page, finish = false) {
+  const data = load(), index = data.books.findIndex(b => b.id === book.id);
+  const current = data.books[index], t = today();
+  if (!current || current.pages !== book.pages || current.status !== book.status ||
+      JSON.stringify(current.log) !== JSON.stringify(book.log) || day > t) {
+    closeSheet();
+    showToast("本の記録が変わりました。もう一度開いてください。");
+    return;
+  }
+  const before = R.bookDayGold(current, day);
+  let updated = current;
+  const range = R.readingRange(current, day);
+  if (page !== range.start) {
+    updated = page === range.before ? R.removeLog(current, day) : R.setPage(current, day, page);
+  }
+  if (finish) updated = R.setStatus(updated, "done", day, t);
+  if (updated === current) return closeSheet();
+  data.books[index] = updated;
+  save(data);
+  closeSheet();
+  if (finish) {
+    gainToast(before, R.bookDayGold(updated, day), day);
+    openBook(updated.id, day);
+  } else offerUndo(current, updated, day);
+}
+
+let undoTimer;
+function offerUndo(previous, saved, day) {
+  clearTimeout(undoTimer);
+  document.getElementById("rd-undo")?.remove();
+  const notice = h("div", "rd-notice");
+  notice.id = "rd-undo";
+  const page = R.pageAt(saved, day), diff = page - R.pageAt(previous, day);
+  const text = h("span", "");
+  text.setAttribute("role", "status");
+  text.textContent = `${dayName(day, today())}　p.${page} まで記録（${diff > 0 ? "+" : ""}${diff}）`;
+  const undo = button("元に戻す", "", () => {
+    notice.remove();
+    const data = load(), index = data.books.findIndex(b => b.id === saved.id);
+    const current = data.books[index];
+    if (!current || current.status !== saved.status || current.pages !== saved.pages ||
+        current.startedOn !== saved.startedOn || JSON.stringify(current.log) !== JSON.stringify(saved.log)) {
+      showToast("その後の記録があるため、本の詳細から修正してください。");
+      return;
+    }
+    data.books[index] = { ...current, log: previous.log, startedOn: previous.startedOn, status: previous.status };
+    save(data);
+    refresh();
+    showToast("読書記録を元に戻しました");
+  });
+  notice.append(text, undo);
+  document.body.appendChild(notice);
+  undoTimer = setTimeout(() => notice.remove(), 6000);
+}
+
+// キーボードを閉じたときに入力欄や保存ボタンを作り直さない。
+export function openPage(id, day = today()) {
+  const t = today(), b = load().books.find(x => x.id === id);
+  if (!b || day > t) return;
+  const range = R.readingRange(b, day);
+  const { before, start, max } = range;
+  const canFinish = b.status === "reading" && !Object.keys(b.log).some(k => k > day);
+  const label = dayName(day, t);
+  let mode = "page", page = start;
+  sheet(box => {
+    const form = h("form", "rd-entry");
+    const top = h("div", "rd-top");
+    const date = h("label", "rd-day", `${label}の読書 <span aria-hidden="true">⌄</span>`);
+    const picker = h("input", "");
+    picker.type = "date";
+    picker.value = day;
+    picker.max = t;
+    picker.setAttribute("aria-label", "読書の記録日");
+    picker.onchange = () => {
+      if (picker.value && picker.value <= t) openPage(id, picker.value);
+      else picker.value = day;
+    };
+    date.appendChild(picker);
+    top.append(date, button("×", "rd-close", closeSheet, { "aria-label": "閉じる" }));
+    const title = h("h3", "rd-title big", esc(b.title));
+    const tabs = h("div", "rd-modes");
+    const field = h("label", "rd-number");
+    const input = h("input", "rd-page");
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.enterKeyHint = "done";
+    input.setAttribute("aria-describedby", "rd-help");
+    input.addEventListener("focus", () => input.select());
+    const unit = h("span", "");
+    field.append(input, unit);
+
+    const controls = h("div", "hb-ctrl rd-steps");
+    const preview = h("div", "rd-preview");
+    const result = h("div", "rd-result");
+    const line = h("div", "rd-path");
+    const help = h("div", "rd-feedback");
+    help.id = "rd-help";
+    help.setAttribute("aria-live", "polite");
+    result.append(line, help);
+    preview.appendChild(result);
+    const progress = h("div", "rd-bar", "<div></div>");
+    if (b.pages) preview.appendChild(progress);
+
+    const submit = h("button", "btn btn-primary rd-save", "記録する");
+    submit.type = "submit";
+    form.onsubmit = e => {
+      e.preventDefault();
+      update();
+      if (!submit.disabled) saveProgress(b, day, page);
+    };
+    const details = button("本の詳細", "rd-secondary", () => openBook(id, day));
+    const finish = button("読了にする", "rd-secondary", () => {
+      update();
+      if (!finish.disabled) saveProgress(b, day, page, true);
+    });
+    const footer = h("div", "rd-footer");
+    footer.appendChild(details);
+    if (canFinish) footer.appendChild(finish);
+    const modes = [["page", "何ページまで"], ["add", "今回読んだ数"]];
+    const choose = next => {
+      if (next === "add" && page !== null && page < start) return;
+      mode = next;
+      const add = next === "add";
+      input.setAttribute("aria-label", add ? "今回読んだページ数" : "進んだページ");
+      unit.textContent = add ? "ページ追加" : "ページまで";
+      for (const btn of tabs.children) btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+      setValue(page ?? start);
+    };
+    function setValue(value) {
+      input.value = String(mode === "add" ? value - start : value);
+      update();
+    }
+    function update() {
+      page = R.pageEntry(range, mode, input.value);
+      const valid = page !== null, add = mode === "add";
+      const changed = valid && page !== start;
+      submit.disabled = !changed;
+      finish.disabled = !valid || page < start;
+      input.setAttribute("aria-invalid", String(!valid && input.value !== ""));
+      tabs.lastElementChild.disabled = valid && page < start;
+      line.textContent = valid ? `p.${start} → ${pageText(b, page)}` : `記録済み　p.${start}`;
+      if (b.pages) progress.firstElementChild.style.width = `${(page ?? start) / b.pages * 100}%`;
+      help.classList.toggle("rd-warn", !valid && input.value !== "");
+      if (!valid) {
+        help.textContent = add ? `0〜${max - start}の整数を入力` : `${before}〜${max}の整数を入力`;
+      } else {
+        const n = page - before;
+        const gold = inGoldWindow(day, t) && !b.recordOnly ? ` ・ +${R.pagesGold(before, page)}G` : "";
+        help.textContent = n ? `${label} +${n}ページ${gold}` : changed ? `${label}の記録を取り消します` : "読んだ分を入力してください";
+      }
+      for (const step of controls.children) {
+        const d = Number(step.dataset.delta);
+        step.disabled = d < 0 ? (page ?? start) <= (add ? start : before) : (page ?? start) >= max;
+      }
+    }
+    for (const [key, text] of modes) {
+      const btn = button(text, "", () => choose(key));
+      btn.dataset.mode = key;
+      tabs.appendChild(btn);
+    }
+    for (const d of [-10, -1, 1, 5, 10, 20]) {
+      const btn = button(d > 0 ? `+${d}` : `−${-d}`, "", () => {
+        const lo = mode === "add" ? start : before;
+        setValue(Math.max(lo, Math.min(max, (page ?? start) + d)));
+      });
+      btn.dataset.delta = String(d);
+      controls.appendChild(btn);
+    }
+    input.oninput = update;
+    choose("page");
+    form.append(top, title, tabs, field, controls, preview, submit);
+    if (max < (b.pages || 20000)) form.appendChild(h("p", "hb-note", `後日の記録があるため、p.${max} まで入力できます。`));
+    if (!inGoldWindow(day, t)) form.appendChild(h("p", "hb-note", `${SETTLE_WINDOW}日以上前の記録は本棚と統計に反映されます。ゴールドは変わりません。`));
+    form.appendChild(footer);
+    box.appendChild(form);
+  });
 }
 
 // ── 本の追加・編集 ───────────────────────────────────────────────────────────
@@ -246,7 +430,7 @@ export function openEditor(id, opts = {}) {
       if (!(await UIDialog.confirm(`「${orig.title}」と、その読書記録を消しますか？`, { ok: "消す", danger: true }))) return;
       const d = load(); d.books = d.books.filter(b => b.id !== id); save(d); openShelf(orig.status);
     }));
-    list.push(button("保存", "btn btn-primary", () => {
+    const saveBook = record => {
       if (!draft.title.trim()) { msg = "書名を入れてください。"; draw(); return; }
       if (!(draft.pages > 0)) { msg = "全ページ数を入れてください。"; draw(); return; }
       const t0 = today(), d = load();
@@ -258,9 +442,13 @@ export function openEditor(id, opts = {}) {
           status: draft.status, addedOn: t0, startedOn: draft.status === "want" ? null : (opts.day || t0), finishedOn: t0,
           recordOnly: draft.status === "done" }, t0);
         d.books.push(nb); save(d); seg = nb.status;
+        if (record) return openPage(nb.id, opts.day || t0);
         if (opts.day) closeSheet(); else openBook(nb.id);
       }
-    }));
+    };
+    const canRecord = !orig && draft.status === "reading";
+    list.push(button("保存", canRecord ? "btn btn-secondary" : "btn btn-primary", () => saveBook(false)));
+    if (canRecord) list.push(button("保存して記録", "btn btn-primary", () => saveBook(true)));
     box.appendChild(btnRow(list));
     box.appendChild(btnRow([button("戻る", "btn btn-secondary", () => (orig ? openBook(id) : opts.day ? closeSheet() : openShelf())), closeBtn()]));
   });
@@ -278,16 +466,23 @@ export function renderTodayBooks(v, day) {
   if (!books.length) sec.appendChild(h("p", "hb-note", "読んでいる本を追加すると、何ページまで進んだかを記録できます（2ページで1G・読了でボーナス）。"));
   books.forEach(b => {
     const page = R.pageAt(b, day), n = R.readOn(b, day), ratio = b.pages ? Math.min(1, page / b.pages) : 0;
-    const card = button("", "hb-card rd-book" + (n ? " done" : ""), () => (b.status === "done" ? openBook(b.id) : openPage(b.id, day)));
-    card.style.setProperty("--c", "#80a7d9");
+    const row = h("div", "hb-card rd-tile" + (n ? " done" : ""));
+    row.style.setProperty("--c", "#fabe20");
+    const card = button("", "rd-book", () => (b.status === "done" ? openBook(b.id, day) : openPage(b.id, day)));
     const e = R.bookDayGold(b, day);
     card.innerHTML = `<div class="hb-icon" aria-hidden="true">${b.status === "done" ? "🎉" : "📖"}</div>
       <div class="hb-main"><div class="hb-name">${esc(b.title)}</div>
         <div class="hb-sub">${pageText(b, page)}${n ? ` ・ この日 +${n}ページ` : ""}${b.status === "done" ? " ・ 読了" : ""}${e && inGoldWindow(day, t0) ? ` ・ +${e.g}G` : ""}</div>
-        ${bar(ratio)}</div>
-      <span class="rd-pct">${Math.round(ratio * 100)}%</span>`;
-    card.setAttribute("aria-label", `${b.title} ${pageText(b, page)}。何ページまで進んだか記録する`);
-    sec.appendChild(card);
+        ${b.pages ? bar(ratio) : ""}</div>`;
+    const action = b.status === "done" ? "本の詳細" : "読書を記録";
+    card.setAttribute("aria-label", `${b.title} ${pageText(b, page)}。${action}`);
+    row.appendChild(card);
+    const amount = Math.min(10, R.readingRange(b, day).max - page);
+    if (day === t0 && b.status === "reading" && amount > 0) {
+      row.appendChild(button(`+${amount}<small>ページ</small>`, "rd-quick", () => saveProgress(b, day, page + amount),
+        { "aria-label": `「${b.title}」に${amount}ページ追加` }));
+    } else if (b.pages) row.appendChild(h("span", "rd-pct", `${Math.round(ratio * 100)}%`));
+    sec.appendChild(row);
   });
   v.appendChild(sec);
 }
@@ -326,6 +521,6 @@ export function renderReadingStats(wrap, range, mode) {
   wrap.appendChild(card);
 }
 
-window.ReadingUI = { renderTodayBooks, renderReadingStats, openShelf, openBook, openPage, openEditor };
+window.ReadingUI = { renderTodayBooks, renderReadingStats, openShelf, openBook, openPage, openReading, openEditor };
 document.getElementById("rd-open")?.addEventListener("click", () => openShelf());
 window.addEventListener("storage", e => { if (e.key === R.KEY) refresh(); });

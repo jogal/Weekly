@@ -58,10 +58,19 @@ const server = http.createServer((req, res) => {
   assert.match(await p.locator('#rd-today .rd-book').innerText(), /p\.0 \/ 400/);
   await shot('reading-today-new.png');
 
+  // シートを開く前でも今日のカードとゴールドが直ちに更新される。
+  await p.locator('#rd-today .rd-quick').click();
+  assert.match(await p.locator('#rd-today .rd-book').innerText(), /p\.10 \/ 400/);
+  assert.equal(await balance(), g0 + 5);
+  await p.locator('#rd-undo button').click();
+  assert.equal(await balance(), g0);
+  assert.deepEqual((await saved()).books[0].log, {});
+
   // 3) 何ページまで進んだか → 2ページで1G
   await p.locator('#rd-today .rd-book').click();
+  await p.getByLabel('進んだページ').fill('');
+  assert.ok(await p.locator('.rd-save').isDisabled());
   await p.getByLabel('進んだページ').fill('35');
-  await p.getByLabel('進んだページ').blur();
   assert.match(await p.locator('#rd-sheet').innerText(), /\+35ページ ・ \+17G/);
   await shot('reading-page.png');
   await p.locator('#rd-sheet button', { hasText: '記録する' }).click();
@@ -71,15 +80,30 @@ const server = http.createServer((req, res) => {
   let d = await saved();
   assert.deepEqual(d.books[0].log, { '2026-10-18': { page: 35 } });
   // 習慣「読書」も達成になり、今日の進捗に入る。リングをタップすると(読書中が1冊なので)ページ記録が開く
-  const rh = p.locator('#today-view .hb-card:not(.rd-book)').filter({ has: p.locator('.hb-name', { hasText: /^読書$/ }) });
+  const rh = p.locator('#today-view .hb-card[data-hid]').filter({ has: p.locator('.hb-name', { hasText: /^読書$/ }) });
   assert.ok(await rh.evaluate(e => e.classList.contains('done')), 'reading habit done');
   await rh.locator('.hb-ring').click();
   await p.waitForSelector('#rd-sheet .rd-page');
-  await p.locator('#rd-sheet button', { hasText: '閉じる' }).click();
+  await p.getByRole('button', { name: '今回読んだ数' }).click();
+  await p.getByLabel('今回読んだページ数').fill('１５');
+  await p.getByRole('button', { name: '何ページまで', exact: true }).click();
+  assert.equal(await p.getByLabel('進んだページ').inputValue(), '50');
+  await p.getByLabel('進んだページ').press('Enter');
+  assert.equal((await saved()).books[0].log['2026-10-18'].page, 50);
+  await p.locator('#rd-undo button').click();
+  assert.equal((await saved()).books[0].log['2026-10-18'].page, 35);
+
+  await p.locator('#rd-open').click();
+  await p.locator('#rd-sheet .rd-action').click();
+  assert.equal(await p.getByLabel('進んだページ').inputValue(), '35');
+  await p.locator('#rd-sheet .rd-close').click();
 
   // 4) 昨日に戻ると昨日は p.0、昨日に20ページまで記録 → 今日の分は +15 に変わり、合計は同じ17G
   await p.locator('.hb-day[data-day="2026-10-17"]').click();
   await p.locator('#rd-today .rd-book').click();
+  await p.getByLabel('進んだページ').fill('36');
+  assert.ok(await p.locator('.rd-save').isDisabled());
+  await p.getByLabel('進んだページ').fill('0');
   await p.locator('#rd-sheet .hb-ctrl button', { hasText: '+10' }).click();
   await p.locator('#rd-sheet .hb-ctrl button', { hasText: '+10' }).click();
   await p.locator('#rd-sheet button', { hasText: '記録する' }).click();
