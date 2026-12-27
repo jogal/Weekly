@@ -210,9 +210,10 @@ export function jobsModel(s, ctx, assignments = {}, books = []) {
       if (!pair || !H.isActiveOn(pair.h, key)) continue;
       const { h, item } = pair;
       if (h.link && ownerOn(linked.get(h.link), key) !== h) continue;
-      const progress = H.progressOf(h, key, source);
+      const daily = H.habitOn(h, key);
+      const progress = H.progressOf(daily, key, source);
       const value = Number.isFinite(progress) ? Math.max(0, progress) : 0;
-      const done = value >= item.target;
+      const done = value >= H.targetOf(daily);
       const frozen = Array.isArray(protectedIds) && H.isFrozen(h, key, source);
       const rest = !done && (frozen || H.isRest(h, key, source));
       if (!value && !rest) continue;
@@ -220,7 +221,7 @@ export function jobsModel(s, ctx, assignments = {}, books = []) {
       if (key < item.createdOn) item.createdOn = key;
       (records[key] ??= {})[item.id] = {
         value, done, rest, frozen, xp: done ? item.xp : 0,
-        minutes: item.unit === 'minute' ? value : minutes.get(h.link) || 0,
+        minutes: daily.goal.type === 'minutes' ? value : minutes.get(h.link) || 0,
       };
     }
   }

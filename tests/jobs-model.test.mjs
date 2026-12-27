@@ -74,7 +74,7 @@ test('Weekly starts without sample completions, tasks or levels', () => {
     ['workout', 'tr'], ['medicine', 'doc'], ['english', 'sc'],
     ['instrument', 'mu'], ['cooking', 'li'], ['reading', 'sc'],
   ]);
-  assert.ok(items.every(i => i.kind === 'habit' && i.lv === 1 && i.target === 1));
+  assert.ok(items.every(i => i.kind === 'habit' && i.lv === 1 && i.target === (i.link === 'medicine' ? 10 : 1)));
   assert.deepEqual(records, {});
 });
 
@@ -93,7 +93,7 @@ test('IDs survive renames, separate record types and encode unsafe attribute cha
 test('linked records predate habit creation, sum workout minutes, and earn job XP once', () => {
   const s = state();
   s.habits[0].goal = { type: 'count', target: 2 };
-  s.habits[1].goal = { type: 'minutes', target: 30 };
+  s.habits[1].priorGoal = { type: 'minutes', target: 30 };
   const ctx = { records: { [mon]: { mon: {
     workout_back: { done: true, duration: '25' }, workout_core: { done: true, duration: '15' },
     workout_leg: { done: false, duration: '50' }, medicine: { done: true, duration: '29' },

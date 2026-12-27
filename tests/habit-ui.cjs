@@ -59,12 +59,19 @@ function seedRecords() {
   assert.match(await p.locator('.hb-card', { hasText: '専門医勉強' }).innerText(), /6日/);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-today-start.png') });
 
-  // 2) 専門医リングをタップ → 7日連続のメダル演出、ゴールド 10+6+50
+  // 2) リングだけでは達成せず、5分ずつ2回で7日連続のメダルとゴールド 10+6+50
   await p.locator('.hb-card', { hasText: '専門医勉強' }).locator('.hb-ring').click();
+  const addFive = p.locator('#hb-sheet .hb-ctrl').getByText('+5分', { exact: true });
+  assert.match(await p.locator('#hb-sheet .hb-big').innerText(), /0\s*\/\s*10分/);
+  await addFive.click();
+  assert.equal(await balance(), 100);
+  assert.match(await p.locator('#hb-sheet .hb-big').innerText(), /5\s*\/\s*10分/);
+  await addFive.click();
   await p.waitForSelector('.hb-celebrate');
   assert.match(await p.locator('.hb-celebrate').innerText(), /7日連続達成/);
   if (shots) await p.screenshot({ path: path.join(shots, 'habit-medal.png') });
   await p.locator('.hb-celebrate').click();
+  await p.locator('#hb-sheet .btn-row').getByText('閉じる', { exact: true }).click();
   assert.equal(await balance(), 166);
   const recs = await p.evaluate(() => JSON.parse(localStorage.getItem('wt_records')));
   assert.equal(recs['2026-10-12'].sun.medicine.done, true, 'linked habit writes wt_records');
@@ -224,7 +231,7 @@ function seedRecords() {
   if (shots) { await study.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shots, 'habit-stats.png') }); }
   await stats.locator('[data-extra="activity"] > summary').click();
   const medicineCount = await stats.locator('.activity-breakdown > div', { hasText: '専門医勉強' }).innerText();
-  assert.match(medicineCount, /7回[\s\S]*180分/);
+  assert.match(medicineCount, /7回[\s\S]*190分/);
   assert.doesNotMatch(await stats.innerText(), /平均評価/);
 
   // 10) すべての習慣・ジョブ・個別習慣の絞り込み。10/13は専門医の勉強と胸の筋トレを実施

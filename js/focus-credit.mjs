@@ -38,8 +38,11 @@ export function credit({ habits, records = {}, log = {}, ledger = {} }, event) {
   if (!h || !validDay(day) || !H.isActiveOn(h, day) || (h.archived && kind !== "undo")) return skip("inactive");
   if (h.link === "workout" || h.link === "reading") return skip("external");
   const check = h.goal.type === "check";
-  const amount = check ? 1 : event.amount;
   if (kind !== "undo" && (!Number.isSafeInteger(event.amount) || event.amount <= 0)) return skip("invalid");
+  // 5分未満の実測は0分。計測済みの印を残してタスク完了時の予定分も重ねない。
+  const short = H.isTimedStudy(h) && event.amount < H.MIN_STUDY;
+  if (short && kind === "complete") return skip("short");
+  const amount = check ? 1 : short ? 0 : event.amount;
   const bucket = JSON.stringify([day, habitId]);
   const old = ledger[bucket];
   if (kind === "complete" && Object.values(old?.timers || {}).includes(source)) return skip("timed");

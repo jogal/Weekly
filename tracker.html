@@ -385,6 +385,7 @@ textarea.field-input { height:76px; resize:vertical; }
     <h3 class="modal-title">🧠 Neuro Learn 自動同期</h3>
     <p class="modal-sub">一度接続すれば、Neuro Learnでのその日の学習（時間・問題数・読了レッスン）が、
       週クエを開くたびに<b>自動で</b>「専門医勉強」に反映されます。
+      連続5分から記録し、1日合計10分で達成です。
       Neuro Learn側の「⚔️ 週間クエスト」カードで<b>🔗 接続コードをコピー</b>して貼ってください。</p>
     <span class="field-label">接続コード（URL|キー）</span>
     <input type="text" class="field-input" id="nl-code"
@@ -562,7 +563,8 @@ window.addEventListener("pageshow",e=>{if(e.persisted)reloadFromStorage();});
 //   3) URLハンドオフ `tracker.html#nl=<base64url JSON>` … 同じブラウザで使っている場合
 // 1日分の payload は {d:"YYYY-MM-DD", min:学習分, q:回答数, c:正解数, l:読了レッスン数} で、
 // **その日の累計**なので何度取り込んでも上書きになり二重加算されない。
-// 「専門医勉強」(medicine) をその日の完了扱いにする。
+// Neuro Learn側で連続5分以上の区間だけを集計。習慣の達成は日計で別途判定する。
+const MIN_STUDY_MINUTES = 5;
 const NL_MARK="🧠";
 function dayKeyOfDate(d){ return DAY_KEYS[(d.getDay()+6)%7]; }
 // `#nl=…` を含む文字列（URL全体でもコード単体でも可）から payload を取り出す
@@ -582,18 +584,19 @@ function mergeNeuroDay(p){
   const [y,mo,dd]=p.d.split("-").map(Number);
   const dateObj=new Date(y,mo-1,dd);
   if(isNaN(dateObj)||daysSince(dateObj)<0||daysSince(dateObj)>30)return null; // 未来日・古すぎる日付は無視
-  const min=Math.max(0,Math.min(600,Math.round(Number(p.min)||0)));
+  const minutes=Number(p.min);
+  if(!Number.isFinite(minutes)||minutes<MIN_STUDY_MINUTES)return null;
+  const min=Math.min(600,Math.floor(minutes));
   const q=Math.max(0,Math.round(Number(p.q)||0));
   const c=Math.max(0,Math.min(q,Math.round(Number(p.c)||0)));
   const l=Math.max(0,Math.round(Number(p.l)||0));
-  if(min<=0&&q<=0&&l<=0)return null; // 学習実績が空なら何もしない
 
   const wk=getWeekKey(dateObj), dk=dayKeyOfDate(dateObj);
   records[wk]=records[wk]||{}; records[wk][dk]=records[wk][dk]||{};
   const prev=records[wk][dk]["medicine"]||{done:false,note:"",duration:"",rating:0};
-  const entry={...prev,done:true};
+  const entry={...prev,done:true}; // doneは実施記録あり。5〜9分も進捗・統計に残す
   // 手入力の実施時間は減らさない（累計なので max を取れば再取り込みも安全）
-  if(min>0)entry.duration=String(Math.max(parseInt(prev.duration)||0,min));
+  entry.duration=String(Math.max(parseInt(prev.duration)||0,min));
   // メモは自分（🧠始まり）が書いたものだけ書き換え、手書きメモは残す
   const parts=[];
   if(l>0)parts.push(`レッスン${l}本読了`);
@@ -744,8 +747,7 @@ render();
 
 // ── 外部アプリ連携: ディープリンクAPI ──────────────────────────────────────────
 // 例: tracker.html?quest=medicine&min=30&label=Neurolearn%20Ch.5
-// NeurolearnなどからこのURLを開くと、今日の該当カテゴリを「完了」として記録し、
-// ジョブの達成履歴に反映する。同じ日に複数回呼ぶと実施時間(min)が加算される。
+// この経路は日計ではなく1回分の実施時間(min)を加算する。
 function handleQuestParam(){
   const params=new URLSearchParams(location.search);
   const cat=params.get("quest");
@@ -753,6 +755,10 @@ function handleQuestParam(){
   history.replaceState(null,"",location.pathname);   // 再読込での二重記録を防ぐ
   if(!catById(cat)){showToast("⚠️ 不明なカテゴリ: "+cat);return;}
   const min=parseInt(params.get("min")||"",10);
+  if(cat==="medicine"&&!(min>=MIN_STUDY_MINUTES)){
+    showToast("専門医勉強は連続5分から記録できます");
+    return;
+  }
   const label=params.get("label")||"";
   const today=new Date();
   const wk=getWeekKey(today);
@@ -835,7 +841,8 @@ function loadState() {
   const today = H.keyOfDate(new Date());
   const savedHabits = read(H.KEYS.habits);
   const hs = H.ensureHabits(savedHabits, today, RC.firstLogDay(readingBooks(today)));
-  if (!Array.isArray(savedHabits?.habits) || savedHabits.habits.length !== hs.habits.length) write(H.KEYS.habits, hs);
+  if (!Array.isArray(savedHabits?.habits) || savedHabits.habits.length !== hs.habits.length ||
+      hs.habits.some((h, i) => h.studyFrom && h.studyFrom !== savedHabits.habits[i]?.studyFrom)) write(H.KEYS.habits, hs);
   const s = { today, habits: hs.habits, log: read(H.KEYS.log) || {}, reward: null, todo: T.normalizeTodo(read(T.KEY), today) };
   const saved = read(H.KEYS.reward);
   s.reward = H.normalizeReward(saved, today);
@@ -1108,6 +1115,7 @@ function bindDaySwipe(v, today, day) {
 }
 
 function habitCard(h, day, ctx, isOff = false) {
+  h = H.habitOn(h, day);
   const p = H.progressOf(h, day, ctx), t = H.targetOf(h), ach = p >= t;
   const rest = !ach && H.isRest(h, day, ctx);
   const weekRatio = h.freq.type === "weekly" ? Math.min(1, H.weekCount(h, H.mondayOf(day), ctx) / h.freq.times) : null;
@@ -1151,7 +1159,7 @@ function bindRing(btn, onTap, onLong) {
 function quickTap(h, day) {
   const s = loadState(), ctx = ctxOf(s);
   const p = H.progressOf(h, day, ctx), t = H.targetOf(h);
-  if (h.link === "workout") return openDetail(h.id, day);
+  if (h.link === "workout" || h.link === "medicine") return openDetail(h.id, day);
   if (h.link === "reading") return window.ReadingUI?.openReading(day);
   if (h.goal.type === "minutes") return p >= t ? openDetail(h.id, day) : applyChange(h, day, { set: t });
   if (h.goal.type === "count") return applyChange(h, day, { delta: 1 });
@@ -1192,8 +1200,9 @@ function goalText(h) {
   return `目標 ${h.goal.target}${H.unitLabel(h)}/日`;
 }
 function openDetail(hid, day) {
-  const s = loadState(), ctx = ctxOf(s), h = s.habits.find(x => x.id === hid);
-  if (!h) return closeSheet();
+  const s = loadState(), ctx = ctxOf(s), habit = s.habits.find(x => x.id === hid);
+  if (!habit) return closeSheet();
+  const h = H.habitOn(habit, day);
   sheet(box => {
     const p = H.progressOf(h, day, ctx), t = H.targetOf(h), ach = p >= t;
     const head = el("div", "hb-sheet-head");
@@ -1201,7 +1210,10 @@ function openDetail(hid, day) {
     head.appendChild(btn("編集", "hb-chip", () => openEditor(h.id)));
     box.appendChild(head);
     box.appendChild(el("p", "modal-sub", esc(`${dayLabel(day, s.today)} · ${H.freqLabel(h)} · ${goalText(h)}`
-      + (h.link ? ` · 「${H.LINKS[h.link].label}」の記録と連動` : ""))));
+      + (h.link && h.link !== "medicine" ? ` · 「${H.LINKS[h.link].label}」の記録と連動` : ""))));
+    if (h.link === "medicine" && day >= h.studyFrom) {
+      box.appendChild(el("p", "hb-note", "Neuro Learnで連続5分以上学習すると、最初の5分から加算されます。"));
+    }
     if (day === s.today && !h.archived) {
       const options = el("div", "fp-shortcuts");
       options.append(focus.setting(F.habit(h.id), h.name), focus.play(F.habit(h.id), h.name, "集中タイマー"));
@@ -1236,7 +1248,7 @@ function openDetail(hid, day) {
     } else {
       [-5, 5, 10, 15, 30].forEach(d => ctrl.appendChild(btn((d > 0 ? "+" : "−") + Math.abs(d) + "分", d > 0 ? "" : "",
         () => { applyChange(h, day, { delta: d }); openDetail(hid, day); }, d < 0 && p <= 0 ? { disabled: "" } : {})));
-      if (p < t) ctrl.appendChild(btn("目標まで", "on", () => { applyChange(h, day, { set: t }); openDetail(hid, day); }));
+      if (p < t && h.link !== "medicine") ctrl.appendChild(btn("目標まで", "on", () => { applyChange(h, day, { set: t }); openDetail(hid, day); }));
     }
     box.appendChild(ctrl);
 
@@ -1248,9 +1260,9 @@ function openDetail(hid, day) {
       box.appendChild(lab);
     }
 
-    const cur = H.currentStreak(h, s.today, ctx);
-    const best = H.bestStreak(h, H.addDays(s.today, -364), s.today, ctx);
-    const rate = H.habitRate(h, H.addDays(s.today, -29), s.today, s.today, ctx);
+    const cur = H.currentStreak(habit, s.today, ctx);
+    const best = H.bestStreak(habit, H.addDays(s.today, -364), s.today, ctx);
+    const rate = H.habitRate(habit, H.addDays(s.today, -29), s.today, s.today, ctx);
     const unit = cur.unit === "w" ? "週" : "日";
     const st3 = el("div", "hb-stats3");
     st3.innerHTML = `<div><b>${cur.n}${unit}</b><span>いまの連続</span></div>
@@ -1290,7 +1302,8 @@ function openEditor(hid, created) {
           const prevAuto = !draft.name || Object.values(H.LINKS).some(L => L.label === draft.name);
           draft.link = k;
           if (k) { if (prevAuto) draft.name = H.LINKS[k].label; draft.icon = H.LINKS[k].icon; draft.color = H.LINKS[k].color; }
-          if (!H.allowedGoalTypes(k).includes(draft.goal.type)) draft.goal = { type: "check", target: 1 };
+          if (k === "medicine") draft.goal = { type: "minutes", target: H.STUDY_GOAL };
+          else if (!H.allowedGoalTypes(k).includes(draft.goal.type)) draft.goal = { type: "check", target: 1 };
           draw();
         });
         if (k && used.has(k)) b.disabled = true;
@@ -1377,6 +1390,10 @@ function openEditor(hid, created) {
       if (!draft.name.trim()) { msg = "名前を入れてください"; draw(); return; }
       if (draft.freq.type === "days" && !draft.freq.days.length) { msg = "曜日を1つ以上選んでください"; draw(); return; }
       const h = H.normalizeHabit({ ...draft, name: draft.name.trim() });
+      if (!orig && h.link === "medicine") {
+        h.studyFrom = s.today;
+        h.priorGoal = { type: "check", target: 1 };
+      }
       const list = loadState().habits;
       const i = list.findIndex(x => x.id === h.id);
       if (i >= 0) list[i] = h; else list.push(h);

@@ -48,6 +48,9 @@ export const HABIT_COLORS = ["#d68a7c", "#d9955f", "#d4ac68", "#9dad70", "#5eb6b
 export const ICON_SUGGESTIONS = ["🪥", "🧘", "🚶", "📖", "💧", "🛏️", "☀️", "🥗", "✍️", "🧹", "💊", "🎧"];
 export const GOAL_TYPES = ["check", "count", "minutes"];
 export const FREQ_TYPES = ["daily", "days", "weekly"];
+export const STUDY_GOAL = 10;
+export const MIN_STUDY = 5;
+export const isTimedStudy = h => h?.link === "medicine" && h.goal.type === "minutes";
 
 // 連動習慣で選べる目標。筋トレは「部位数」、それ以外は「時間」を数えられる
 export function allowedGoalTypes(link) {
@@ -58,7 +61,7 @@ export function allowedGoalTypes(link) {
 export function defaultHabits(todayKey) {
   const linked = (link, freq) => ({
     id: "h_" + link, name: LINKS[link].label, icon: LINKS[link].icon, color: LINKS[link].color,
-    link, goal: { type: "check", target: 1 }, freq,
+    link, goal: link === "medicine" ? { type: "minutes", target: STUDY_GOAL } : { type: "check", target: 1 }, freq,
   });
   return [
     linked("workout", { type: "weekly", days: [], times: 4 }),
@@ -89,6 +92,12 @@ export function normalizeHabit(h) {
     color: /^#[0-9a-fA-F]{6}$/.test(h?.color || "") ? (OLD_COLORS[h.color.toLowerCase()] || h.color) : (link ? LINKS[link].color : HABIT_COLORS[2]),
     link,
     goal: { type: goalType, target: goalType === "check" ? 1 : clampInt(h?.goal?.target, 1, 999, goalType === "minutes" ? 15 : 2) },
+    ...(link === "medicine" && /^\d{4}-\d{2}-\d{2}$/.test(h.studyFrom || "") ? {
+      studyFrom: h.studyFrom,
+      priorGoal: h.priorGoal?.type === "minutes"
+        ? { type: "minutes", target: clampInt(h.priorGoal.target, 1, 999, 15) }
+        : { type: "check", target: 1 },
+    } : {}),
     freq: { type: freqType, days, times: freqType === "weekly" ? clampInt(h?.freq?.times, 1, 7, 3) : 1 },
     createdOn: /^\d{4}-\d{2}-\d{2}$/.test(h?.createdOn || "") ? h.createdOn : null,
     archived: !!h?.archived,
@@ -104,6 +113,13 @@ export function readingHabit(fromKey) {
 export function ensureHabits(saved, todayKey, readingFrom = null) {
   const list = Array.isArray(saved?.habits) ? saved.habits.map(normalizeHabit) : null;
   const habits = list && list.length ? list : defaultHabits(todayKey);
+  // 初回だけ時間目標へ移行。過去のチェック、連続記録、獲得済みのXPを再評価しない。
+  for (const h of habits) {
+    if (h.link !== "medicine" || h.archived || h.studyFrom) continue;
+    h.studyFrom = todayKey;
+    h.priorGoal = list?.length ? h.goal : { type: "check", target: 1 };
+    h.goal = { type: "minutes", target: STUDY_GOAL };
+  }
   if (!habits.some(h => h.link === "reading")) habits.push(readingHabit(readingFrom && readingFrom < todayKey ? readingFrom : todayKey));
   return { habits };
 }
@@ -112,6 +128,9 @@ export function ensureHabits(saved, todayKey, readingFrom = null) {
 function recDay(records, key) { return records?.[mondayOf(key)]?.[DAY_KEYS[weekdayIdx(key)]] || null; }
 const mins = r => parseInt(r?.duration, 10) || 0;
 export function targetOf(h) { return h.goal.type === "check" ? 1 : Math.max(1, h.goal.target | 0); }
+export function habitOn(h, key) {
+  return h.studyFrom && key < h.studyFrom ? { ...h, goal: h.priorGoal } : h;
+}
 
 export function progressOf(h, key, ctx) {
   if (h.link === "reading") {
@@ -131,7 +150,10 @@ export function progressOf(h, key, ctx) {
   }
   return Math.max(0, Number(ctx.log?.[key]?.[h.id]?.n) || 0);
 }
-export function isAchieved(h, key, ctx) { return progressOf(h, key, ctx) >= targetOf(h); }
+export function isAchieved(h, key, ctx) {
+  const daily = habitOn(h, key);
+  return progressOf(daily, key, ctx) >= targetOf(daily);
+}
 export function isRest(h, key, ctx) { return !!ctx.log?.[key]?.[h.id]?.rest; }
 export function isFrozen(h, key, ctx) { return (ctx.freezes?.[key] || []).includes(h.id); }
 export function isDue(h, key) {
@@ -566,6 +588,7 @@ export function unitLabel(h) {
   return "";
 }
 export function progressLabel(h, key, ctx) {
+  h = habitOn(h, key);
   if (h.freq.type === "weekly") {
     const c = weekCount(h, mondayOf(key), ctx);
     const today = h.goal.type === "check" ? "" : ` · 今日${progressOf(h, key, ctx)}/${targetOf(h)}${unitLabel(h)}`;

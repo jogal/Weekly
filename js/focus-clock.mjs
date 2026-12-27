@@ -1,5 +1,5 @@
 // 集中時間は経過秒を加算せず、再開時刻と一時停止までの累計から復元する。
-import { addDays, keyOfDate } from './habit-core.mjs';
+import { addDays, keyOfDate, isTimedStudy } from './habit-core.mjs';
 import { keyOf as key } from './focus-plan.mjs';
 
 export const CLOCK_KEY = 'wt_focus_clock_v1';
@@ -232,13 +232,15 @@ export function createClock(options) {
     minutes.inputMode = 'numeric';
     minutes.min = info.canMinutes ? '1' : '0';
     minutes.max = String(MAX_MINUTES);
-    minutes.value = String(Math.round(s.elapsed / 60000));
+    const study = isTimedStudy(info.habit);
+    minutes.value = String(study ? Math.floor(s.elapsed / 60000) : Math.round(s.elapsed / 60000));
     const duration = element('label', 'line', '記録する時間');
     duration.append(minutes, element('span', 'unit', '分'));
     panel.append(duration, element('p', 'hint', '計測時間 ' + clockText(s.elapsed) + ' ・ 分数は調整できます'));
     if (info.canMinutes || (info.canComplete && info.habitName && s.target.kind !== 'habit')) {
       const habit = '「' + (info.habitName || info.name) + '」';
-      panel.appendChild(element('p', 'credit', info.canMinutes ? habit + 'に時間を加算' : '完了時に' + habit + 'にも記録'));
+      panel.appendChild(element('p', 'credit', study ? habit + 'には5分以上の記録を加算' :
+        info.canMinutes ? habit + 'に時間を加算' : '完了時に' + habit + 'にも記録'));
     }
     const check = element('input', 'complete');
     check.type = 'checkbox';
