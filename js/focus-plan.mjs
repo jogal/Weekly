@@ -51,7 +51,8 @@ export function optionsFor({ todo, habits, today }, ctx, plans) {
   const list = [];
   function add(target, item, owner, remaining = 0) {
     const estimate = planFor(plans, target).minutes;
-    const minutes = remaining && estimate ? Math.min(remaining, estimate) : remaining || estimate;
+    const suggested = remaining && estimate ? Math.min(remaining, estimate) : remaining || estimate;
+    const minutes = target.kind === "habit" && H.isTimedStudy(item) ? Math.max(H.MIN_STUDY, suggested) : suggested;
     list.push({ target, item, owner, minutes });
   }
   for (const t of T.openTasks(todo)) {

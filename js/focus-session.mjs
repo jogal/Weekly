@@ -67,7 +67,8 @@ export function focusSession(deps) {
         saveTodo(T.toggleStep(fresh.todo, target.id, target.stepId, day), fresh);
       }
     }
-    const detail = habit && (canMinutes || complete) ? ` · ${habit.name}` : "";
+    const detail = H.isTimedStudy(habit) && minutes < H.MIN_STUDY ? " · 5分未満のため習慣には未加算"
+      : habit && (canMinutes || complete) ? ` · ${habit.name}` : "";
     toast((minutes ? `${minutes}分を記録しました` : "完了しました") + detail);
     return true;
   }

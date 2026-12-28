@@ -180,7 +180,7 @@ export async function mountJobs(host, bridge, navigate) {
     const quick = task && (item.steps.length || item.doneOn && item.doneOn !== key);
     const badge = item.avoid ? 'close' : log?.rest ? 'pause' : quick && !completed ? 'arrow' : 'check';
     const action = quick ? 'open' : 'mark';
-    const help = item.link === 'reading' || item.link === 'workout' || (item.unit === 'minute' && completed) ?
+    const help = item.link === 'reading' || item.link === 'workout' || item.link === 'medicine' || (item.unit === 'minute' && completed) ?
       '記録を開く' : item.unit === 'count' ? '1回追加' : quick ? '進捗を開く' : item.avoid ? 'やってしまった日を記録' : completed ? '達成を取り消す' : '達成する';
     const part = habit && log && !completed && !log.rest ? Math.min(.99,log.value/item.target) : 0;
     return `

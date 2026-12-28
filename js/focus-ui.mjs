@@ -1,4 +1,5 @@
 import * as F from "./focus-plan.mjs";
+import { MIN_STUDY, isTimedStudy } from "./habit-core.mjs";
 import * as T from "./todo-core.mjs";
 import { focusSession } from "./focus-session.mjs";
 import { createClock } from "./focus-clock.mjs";
@@ -32,7 +33,8 @@ export function createFocus(deps) {
     const p = current(target), h = link(p), n = elapsed.get(F.keyOf(target));
     if (past) return n ? `計測 ${n}分` : "";
     return [p.date && (p.date === date ? "今日実行" : dateText(p.date) + "予定"),
-      !n && p.minutes && `目安${p.minutes}分`, h && (h.goal.type === "minutes" && !n ? `完了で${h.name} ＋${p.amount || 1}分` : h.name),
+      !n && p.minutes && `目安${p.minutes}分`, h && (isTimedStudy(h) && p.amount < MIN_STUDY ? "専門医勉強は5分から加算"
+        : h.goal.type === "minutes" && !n ? `完了で${h.name} ＋${p.amount || 1}分` : h.name),
       n && `計測 ${n}分`].filter(Boolean).join(" · ");
   }
   function describe(container, target) {
@@ -116,6 +118,10 @@ export function createFocus(deps) {
     }
     const h = s.habits.find(h => h.id === draft.habitId && F.linkable(h));
     const valid = n => Number.isInteger(n) && n > 0 && n <= 1440;
+    if (isTimedStudy(h) && draft.amount < MIN_STUDY) {
+      toast("専門医勉強に加算する時間は5分以上にしてください");
+      return false;
+    }
     if ((draft.minutes !== 0 && !valid(draft.minutes)) || (h?.goal.type === "minutes" && !valid(draft.amount))) {
       toast("分数は1〜1440の整数で入力してください");
       return false;

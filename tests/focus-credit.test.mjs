@@ -24,6 +24,17 @@ function skipped(s, event, reason) {
   for (const key of ["ledger", "log", "records"]) assert.equal(next[key], s[key]);
 }
 
+test("medicine ignores short credits and a short timer still supersedes its preset", () => {
+  const s = state(make("minutes", { link: "medicine" }));
+  skipped(s, complete("a", 4), "short");
+  const a = add(s, timer("step:a", "short", 4));
+  assert.equal(value(a), 0);
+  skipped(a, complete("step:a"), "timed");
+  const b = add(a, timer("step:a", "full", 5));
+  assert.equal(value(b), 5);
+  assert.equal(value(add(b, timer("step:a", "next", 5))), 10);
+});
+
 test("linked minutes preserve manual activity, rating and notes, including an undo on a different day", () => {
   const s = state(make("minutes", { link: "instrument" }));
   s.records[wk] = { tue: { instrument: { done: true, duration: "11", note: "Spain", rating: 4 }, english: { done: true } } };

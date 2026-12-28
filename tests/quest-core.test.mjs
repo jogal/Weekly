@@ -102,7 +102,8 @@ test('custom habits get their own quest line; archived ones leave the board but 
 });
 
 test('perfect days and medals feed their quest lines; finishing every tier marks the line done', () => {
-  const rec = recordsFor(daysBack(3).flatMap(k => ['medicine', 'english', 'instrument', 'cooking'].map(c => [k, c, {}])));
+  const rec = recordsFor(daysBack(3).flatMap(k => ['medicine', 'english', 'instrument', 'cooking']
+    .map(c => [k, c, c === 'medicine' ? { duration: '10' } : {}])));
   const { m } = board(rec);
   assert.equal(m.perfectDays, 3);
   const reward = H.newRewardState(TODAY);
