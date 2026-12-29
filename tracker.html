@@ -341,7 +341,6 @@ textarea.field-input { height:76px; resize:vertical; }
 <link rel="stylesheet" href="css/tracker.css">
 <link rel="stylesheet" href="css/focus.css">
 <link rel="stylesheet" href="css/focus-clock.css">
-<link rel="stylesheet" href="css/outputs.css">
 </head>
 <body data-app="tracker">
 <div id="app" data-screen="today">
@@ -791,11 +790,21 @@ import * as T from "./js/todo-core.mjs";
 import * as F from "./js/focus-plan.mjs";
 import { reconcileManual } from "./js/focus-credit.mjs";
 import { createFocus } from "./js/focus-ui.mjs";
-import { createOutputs } from "./js/outputs.mjs";
 import * as RC from "./js/reading-core.mjs";
 import * as HW from "./js/home-workout-core.mjs";
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+if (read(T.KEY)?.planReceipts) {
+  try {
+    const { revertImport } = await import("./js/revert-v113.mjs");
+    if (await revertImport(localStorage)) {
+      window.dispatchEvent(new CustomEvent("weekly:local-saved", { detail: { key: T.KEY } }));
+      showToast("計画の取り込みを取り消しました");
+    }
+  } catch {
+    showToast("取り消しを保留しました。編集する前に週クエを開き直してください");
+  }
+}
 const write = (k, v) => {
   localStorage.setItem(k, JSON.stringify(v));
   window.dispatchEvent(new CustomEvent("weekly:local-saved", { detail: { key: k } }));
@@ -858,12 +867,6 @@ const focus = createFocus({
   read, write, el, btn, sheet, closeSheet, loadState, completeTask, render,
   toast: showToast, getRecords: () => records, setRecords: value => { records = value; persist(); },
   jobOf: (kind, item) => jobById(assignedJob(kind, item, read(JOB_KEY) || {}))
-});
-const outputs = createOutputs({
-  btn, sheet, closeSheet, loadState, changeTodo,
-  owner: task => assignedJob("task", task, read(JOB_KEY) || {}),
-  openTask: id => revealFocus(F.task(id)), editTask: openTaskEdit,
-  confirm: message => UIDialog.confirm(message, { ok: "外す" }),
 });
 function curDay(s) {
   if (lastToday !== s.today) { selDay = null; stripRight = 0; lastToday = s.today; }
@@ -1042,7 +1045,6 @@ function renderToday() {
 
   const filtered = focus.mount(v, selected, active, ctx, day, revealFocus);
   if (!filtered) {
-    outputs.mount(v, day, todayScope, s);
     renderTasks(v, selected, day, s.todo);
     v.appendChild(sectionHead("習慣", "習慣を追加", () => openEditor(null, createInScope("habit"))));
     if (!shown.length) v.appendChild(el("div", "hb-empty", "習慣がまだありません。<br>＋ から追加しましょう。"));
@@ -1222,24 +1224,6 @@ function openDetail(hid, day) {
       + (h.link && h.link !== "medicine" ? ` · 「${H.LINKS[h.link].label}」の記録と連動` : ""))));
     if (h.link === "medicine" && day >= h.studyFrom) {
       box.appendChild(el("p", "hb-note", "Neuro Learnで連続5分以上学習すると、最初の5分から加算されます。"));
-    }
-    const hint = h.link && s.todo.habitHints?.[h.link];
-    if (hint) {
-      const info = el("div", "out-hint", esc(hint));
-      info.append(btn("変更", "hb-chip", () => sheet(editor => {
-        const input = el("textarea", "field-input");
-        input.maxLength = 160;
-        input.value = hint;
-        input.setAttribute("aria-label", "習慣のメモ");
-        const row = el("div", "btn-row");
-        row.append(btn("戻る", "btn btn-secondary", () => openDetail(hid, day)),
-          btn("保存", "btn btn-primary", () => {
-            changeTodo(t => ({ ...t, habitHints: { ...t.habitHints, [h.link]: input.value.trim() } }));
-            openDetail(hid, day);
-          }));
-        editor.append(el("h3", "modal-title", "習慣のメモ"), input, row);
-      })));
-      box.append(info);
     }
     if (day === s.today && !h.archived) {
       const options = el("div", "fp-shortcuts");
@@ -1620,7 +1604,6 @@ function renderTasks(v, s, day, all) {
 function taskSub(t, today) {
   const p = T.taskProgress(t), di = !t.doneOn && T.dueInfo(t, today);
   return [di ? `<span class="td-due ${di.level}">${di.label}</span>` : "",
-    t.output === "publish" ? "発信" : t.output === "send" ? "提出・共有" : "",
     t.doneOn ? "" : `${t.reward}G`,
     t.doneOn ? `✓ ${esc(dayLabel(t.doneOn, today))}に完了` : "",
     p.total ? `ステップ ${p.done}/${p.total}` : "ステップなし"].filter(Boolean).join(" · ");
@@ -1651,7 +1634,6 @@ function taskBox(t, s, day) {
 
   // ステップ: 習慣のリングと同じように丸をタップして記録する
   const body = el("div", "td-tbody");
-  if (t.hint) body.appendChild(el("p", "out-hint", esc(t.hint)));
   t.steps.forEach(st => {
     const r = el("div", "td-step" + (st.doneOn ? " done" : ""));
     const ck = btn(st.doneOn ? "✓" : "", "td-scheck", () => changeTodo(x => T.toggleStep(x, t.id, st.id, mark)),
@@ -1715,8 +1697,7 @@ function openTaskCreate(initialJob = "auto") {
       openTaskIds.add(id);
       assignJob("task",id,draft.jobChoice);
       closeSheet();
-      changeTodo((t, s) => T.saveTask(t, { id, name: draft.name.trim(), icon: draft.icon, due: draft.due || null,
-        steps, reward: draft.reward, output: draft.output, hint: draft.hint }, s.today),
+      changeTodo((t, s) => T.saveTask(t, { id, name: draft.name.trim(), icon: draft.icon, due: draft.due || null, steps, reward: draft.reward }, s.today),
         `📝 「${draft.name.trim()}」を追加しました`);
     }));
     box.appendChild(row);
@@ -1772,26 +1753,6 @@ function taskFields(box, draft, draw) {
   dr.appendChild(due);
   if (draft.due) dr.appendChild(btn("期限なし", "btn btn-secondary", () => { draft.due = ""; draw(); }));
   box.appendChild(dr);
-  box.appendChild(el("span", "field-label", "完了したら「今週の成果」に数える"));
-  const types = el("div", "hb-seg");
-  for (const [type, label] of [["", "数えない"], ["send", "提出・共有"], ["publish", "発信"]]) {
-    const pick = btn(label, (draft.output || "") === type ? "on" : "", () => {
-      draft.output = type;
-      for (const b of types.children) {
-        b.classList.toggle("on", b === pick);
-        b.setAttribute("aria-pressed", String(b === pick));
-      }
-    }, { "aria-pressed": String((draft.output || "") === type) });
-    types.appendChild(pick);
-  }
-  box.appendChild(types);
-  const hint = el("input", "field-input");
-  hint.maxLength = 160;
-  hint.placeholder = "次の一歩・提出の目安（任意）";
-  hint.setAttribute("aria-label", "タスクのメモ");
-  hint.value = draft.hint || "";
-  hint.oninput = () => { draft.hint = hint.value; };
-  box.appendChild(hint);
   focus.taskFields(box, draft);
   box.appendChild(el("span", "field-label", "完了したときのゴールド"));
   box.appendChild(stepper(draft.reward, 0, T.GOLD_T.taskMax, "G", n => { draft.reward = n; }, 10));
