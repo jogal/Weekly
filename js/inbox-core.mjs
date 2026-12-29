@@ -2,7 +2,7 @@
 // DOMにもlocalStorageにも触らない。流れは
 //   Claude/ChatGPT → Notion「Weekly 受け取り箱」→ Apps Script(中継) → 週クエ
 // 届く1行の形(Apps Scriptの toItem と同じ):
-//   {id, kind:"英語"|"タスク", title, date:"YYYY-MM-DD"|null, minutes, questions, correct, note, steps, gold}
+//   {id, kind:"英語"|"タスク"|"タスク統合"|"計画", title, date:"YYYY-MM-DD"|null, minutes, questions, correct, note, steps, gold}
 // AI経由の記録は手入力と同じ扱いで、AIを使った分のおまけゴールドは付けない。
 import { addDays } from "./habit-core.mjs";
 import { isConsolidationCommand, wasConsolidatedSource } from "./task-consolidation.mjs";
@@ -74,7 +74,7 @@ export function taskFrom(item, today) {
 
 // 届いた行を仕分ける。seen にある行は記録済み(取り込み済みの印だけ付け直す)
 export function plan(items, state, today, todo) {
-  const out = { english: [], tasks: [], consolidations: [], ack: [], skipped: [] };
+  const out = { english: [], tasks: [], consolidations: [], plans: [], ack: [], skipped: [] };
   const batchIds = new Set();
   (Array.isArray(items) ? items : []).forEach(it => {
     const id = typeof it?.id === "string" ? it.id : "";
@@ -91,6 +91,8 @@ export function plan(items, state, today, todo) {
       if (t) { out.tasks.push({ id, task: { ...t, id: `inbox_${id}` } }); out.ack.push(id); return; }
     } else if (kind === "タスク統合" && isConsolidationCommand(it)) {
       out.consolidations.push(it); return; // ACK only after the atomic write succeeds.
+    } else if (kind === "計画") {
+      out.plans.push(it); return;
     }
     out.skipped.push(id);
   });

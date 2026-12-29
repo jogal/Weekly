@@ -1,4 +1,4 @@
-const CACHE = "weekly-quest-v112";
+const CACHE = "weekly-quest-v113";
 const ASSETS = [
   "./tracker.html",
   "./css/focus.css",
@@ -27,6 +27,9 @@ const ASSETS = [
   "./js/quest-core.mjs",
   "./js/todo-core.mjs",
   "./js/inbox-core.mjs",
+  "./js/inbox-plan.mjs",
+  "./js/outputs.mjs",
+  "./css/outputs.css",
   "./js/task-consolidation.mjs",
   "./js/inbox-ui.mjs",
   "./js/pwa-update.js",

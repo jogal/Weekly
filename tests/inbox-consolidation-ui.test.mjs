@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import * as I from '../js/inbox-core.mjs';
 import * as T from '../js/todo-core.mjs';
 import * as C from '../js/task-consolidation.mjs';
+import { applyPlan } from '../js/inbox-plan.mjs';
 
 import { TODAY, TARGET_NAME, SOURCES, command as makeCommand } from './fixtures/consolidation.mjs';
 const code = (await readFile(new URL('../js/inbox-ui.mjs', import.meta.url), 'utf8'))
@@ -45,7 +46,7 @@ async function harness(todo = fixture()) {
     navigator: { serviceWorker: { controller: { postMessage(message, ports) {
       queueMicrotask(() => ports[0].target.onmessage({ data: { type: message.type, version: control.workerVersion, soleClient: control.soleClient } }));
     } } } },
-    I, T, C, keyOfDate: () => TODAY, localStorage: storage, document,
+    I, T, C, applyPlan, keyOfDate: () => TODAY, localStorage: storage, document,
     window: { dispatchEvent(e) { events.push(e); }, addEventListener() {} },
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
     getComputedStyle: el => el.style, URLSearchParams, Date, console,
@@ -192,4 +193,28 @@ test('split text transport reaches durable commit/ACK; partial text stays unread
   assert.equal((await h.sync()).consolidated, 1);
   assert.deepEqual(h.acked, [original.id]);
   assert.equal(JSON.parse(h.storage.getItem(T.KEY)).tasks[1].steps.length, 16);
+});
+
+test('new plans wait for safe import, survive lost ACKs and preserve existing edits', async () => {
+  const h = await harness();
+  h.values.set('wt_habits_v1', JSON.stringify({ habits: [{ id: 'x', name: '練習' }] }));
+  h.control.rows = [{ id: 'batch1', kind: '計画', note: JSON.stringify({
+    v: 1, key: 'batch1', tasks: [{ name: '試作品の送付', output: 'send' }], routines: [{ name: '整理', slot: 'any' }]
+  }) }];
+  h.control.editing = true;
+  assert.equal((await h.sync()).plans, 0);
+  assert.equal(h.acked.length, 0);
+  h.control.editing = false;
+  h.control.soleClient = false;
+  assert.equal((await h.sync()).plans, 0);
+  assert.equal(h.acked.length, 0);
+  h.control.soleClient = true;
+  assert.equal((await h.sync()).plans, 1);
+  const todo = JSON.parse(h.values.get(T.KEY));
+  assert.equal(todo.tasks.at(-1).output, 'send');
+  assert.equal(todo.routines.at(-1).name, '整理');
+  assert.deepEqual(h.acked, ['batch1']);
+  assert.equal((await h.sync()).plans, 0);
+  assert.equal(JSON.parse(h.values.get(T.KEY)).tasks.length, todo.tasks.length);
+  assert.deepEqual(h.acked, ['batch1','batch1']);
 });
