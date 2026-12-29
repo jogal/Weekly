@@ -1,0 +1,41 @@
+/* 今週の成果 */
+.out-strip, .out-add, .out-pick {
+  appearance: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 0;
+}
+.out-strip, .out-row, .out-hint, .out-stats, .out-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.out-strip {
+  width: 100%;
+  padding: 7px 12px;
+  min-height: 46px;
+  margin: 8px 0 0;
+  border-radius: 14px;
+  font-size: 13px;
+  color: #fff5e7;
+  border: 1px solid #ffcd9e42;
+  background: linear-gradient(110deg,#452d42ed,#25263fe8 68%);
+}
+.out-strip b { color: #ffceaa; font: 500 16px var(--cond); }
+.out-teaser { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #eee5fc; text-align: right; }
+.out-chevron { font: 400 21px/1 sans-serif; color: #ffceaa; }
+.out-row { min-height: 52px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.out-stats { margin: 12px 0; padding: 14px 12px; border-radius: 14px; background: #ffcd9e12; justify-content: space-between; color: var(--gold); font-size: 13px; font-weight: 600; }
+.out-copy, .out-pick { flex: 1; text-align: left; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.out-copy small { display: block; margin-top: 3px; color: var(--dim); font-size: 12px; }
+.out-copy small.out-late { color: #ffac99; }
+.out-radio { color: var(--gold); }
+.out-pick { min-height: 44px; padding: 0; }
+.out-add { text-align: left; width: 100%; color: var(--gold); font-size: 14px; min-height: 46px; }
+.out-hint, .out-guidance { padding: 10px 12px; font-size: 13px; line-height: 1.65; border-radius: 12px; background: #ffffff0c; white-space: pre-line; overflow-wrap: anywhere; }
+.out-hint { margin: 6px 0 10px; }
+.out-hint button { margin-left: auto; flex-shrink: 0; }
+.out-guidance { color: var(--gold); margin-top: 10px; }

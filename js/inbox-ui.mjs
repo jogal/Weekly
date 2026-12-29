@@ -5,6 +5,7 @@
 import * as I from "./inbox-core.mjs";
 import * as T from "./todo-core.mjs";
 import * as C from "./task-consolidation.mjs";
+import { applyPlan } from "./inbox-plan.mjs";
 import { keyOfDate } from "./habit-core.mjs";
 
 const $ = id => document.getElementById(id);
@@ -99,7 +100,7 @@ export async function syncInbox(force) {
     saveInbox(I.remember(loadInbox(), [...p.english, ...p.tasks].map(x => x.id), today));
     let consolidated = 0;
     const blocked = [], mergedIds = [];
-    const clientReady = p.consolidations.length ? await soleUpdatedClient() : true;
+    const clientReady = p.consolidations.length || p.plans.length ? await soleUpdatedClient() : true;
     for (const item of p.consolidations) {
       if (!clientReady) { blocked.push("ほかの週クエ画面を閉じ、最新版のアプリを1つだけ開いて再試行してください（更新確認できない場合も保留します）"); continue; }
       // Check after all awaits, against the current editor and current data.
@@ -120,17 +121,36 @@ export async function syncInbox(force) {
       render();
       showToast("🤖 指定されたタスクを1つにまとめました（元データも保存済み）");
     }
+    let plans = 0;
+    for (const item of p.plans) {
+      if (!clientReady || editingTasks()) {
+        blocked.push("計画の取り込みは編集を閉じ、最新版の週クエだけを開いて再試行してください");
+        continue;
+      }
+      try {
+        const result = applyPlan(localStorage, item, today);
+        if (result.status === "blocked") { blocked.push(result.reason); continue; }
+        mergedIds.push(item.id);
+        if (result.status !== "applied") continue;
+        plans++;
+        window.dispatchEvent(new CustomEvent("weekly:local-saved", { detail: { key: T.KEY } }));
+        render();
+        showToast(`計画を反映しました。新規タスク ${result.tasks}件・日課 ${result.routines}件・既存タスク更新 ${result.updated}件`);
+      } catch {
+        blocked.push("計画を保存できませんでした。端末の空き容量を確認してください");
+      }
+    }
     if (mergedIds.length) saveInbox(I.remember(loadInbox(), mergedIds, today));
     const ack = [...p.ack, ...mergedIds];
     if (ack.length) await call(st, { ack: ack.join(",") }).catch(() => {});
-    if (blocked.length) showToast("🤖 タスク統合は保留しました。AI受け取り箱で理由を確認できます");
-    return { ...done, consolidated, skipped: p.skipped.length + blocked.length, blocked };
+    if (blocked.length) showToast("🤖 取り込みを保留しました。AI受け取り箱で理由を確認できます");
+    return { ...done, consolidated, plans, skipped: p.skipped.length + blocked.length, blocked };
   } finally {
     busy = false;
   }
 }
 
-const quiet = () => syncInbox().then(r => { if (r?.blocked.length) status("統合保留: " + r.blocked.join(" / ")); }).catch(() => {});
+const quiet = () => syncInbox().then(r => { if (r?.blocked.length) status("取り込み保留: " + r.blocked.join(" / ")); }).catch(() => {});
 quiet();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) quiet(); });
 window.addEventListener("pageshow", e => { if (e.persisted) quiet(); });
@@ -139,7 +159,8 @@ window.addEventListener("pageshow", e => { if (e.persisted) quiet(); });
 let lastStatus = "";
 const status = msg => { lastStatus = msg; $("inbox-status").textContent = msg; };
 const resultStatus = r => `英語 ${r.english}件・タスク ${r.tasks}件${r.consolidated ? `・統合 ${r.consolidated}件` : ""}`
-  + (r.blocked.length ? `。統合保留: ${r.blocked.join(" / ")}` : r.skipped ? `・読めない行 ${r.skipped}件はNotionに残しました` : "");
+  + (r.plans ? `・計画 ${r.plans}件` : "")
+  + (r.blocked.length ? `。取り込み保留: ${r.blocked.join(" / ")}` : r.skipped ? `・読めない行 ${r.skipped}件はNotionに残しました` : "");
 const modal = $("inbox-modal");
 $("inbox-open").onclick = () => {
   $("menu-modal").style.display = "none";
@@ -173,7 +194,7 @@ $("inbox-now").onclick = async () => {
   try {
     const r = await syncInbox(true);
     if (!r) status("先に接続コードを保存してください");
-    else if (!r.english && !r.tasks && !r.consolidated && !r.skipped) status("新しい記録はありませんでした");
+    else if (!r.english && !r.tasks && !r.consolidated && !r.plans && !r.skipped) status("新しい記録はありませんでした");
     else status(`✅ ${resultStatus(r)}`);
   } catch (err) {
     status("❌ 取り込めませんでした: " + (err.message || ""));
