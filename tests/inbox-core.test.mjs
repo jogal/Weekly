@@ -62,7 +62,90 @@ test('plan: sorts rows, skips unreadable, re-acks seen rows', () => {
   assert.deepEqual(p.tasks.map(x => x.id), ['b']);
   assert.deepEqual(p.ack, ['a', 'b', 'e']);
   assert.deepEqual(p.skipped, ['c', 'd']);
-  assert.deepEqual(I.plan(null, st(), TODAY), { english: [], tasks: [], consolidations: [], ack: [], skipped: [] });
+  assert.deepEqual(I.plan(null, st(), TODAY), { english: [], tasks: [], consolidations: [], ack: [], skipped: [], duplicates: [] });
+});
+
+const muse = (id, title, fields = {}) => ({ id, kind: 'タスク', note: 'Muse', title, ...fields });
+
+test('Muse tasks use existing task fields, optional deadline and default reward', () => {
+  const p = I.plan([
+    muse('a', '  試作品を渡す  ', { note: ' mUsE ', date: '2028-02-29', steps: '- 確認\r\n・梱包', gold: 200 }),
+    muse('b', '調べる', { date: null, gold: 0 }),
+    muse('c', 'あ'.repeat(40), { steps: Array.from({ length: 30 }, (_, i) => String(i).padStart(40, 'あ')).join('\n') }),
+    muse('d', '別件', { note: 'Museの依頼', gold: 70 }),
+  ], st(), TODAY);
+  assert.deepEqual(p.ack, ['a', 'b', 'c', 'd']);
+  const [a, b, c, d] = p.tasks.map(row => T.normalizeTask(row.task, TODAY));
+  assert.equal(a.id, 'inbox_a');
+  assert.equal(a.name, '試作品を渡す');
+  assert.equal(a.due, '2028-02-29');
+  assert.deepEqual(a.steps.map(s => s.name), ['確認', '梱包']);
+  assert.equal(a.reward, T.GOLD_T.task);
+  assert.equal(b.reward, T.GOLD_T.task);
+  assert.equal(b.due, null);
+  assert.equal(c.steps.length, 30);
+  assert.equal(d.reward, 70, 'an unrelated note does not opt a legacy row into Muse rules');
+});
+
+test('Muse rejects invalid drafts without truncation, ACK or duplicate classification', () => {
+  const items = [
+    muse('a', undefined), muse('b', '　 '), muse('c', 'あ'.repeat(41)),
+    muse('d', '期限', { date: '2026-02-29' }), muse('e', '形式', { date: '10/26' }),
+    muse('f', '項目数', { steps: Array(31).fill('確認').join('\n') }),
+    muse('g', '長文', { steps: 'あ'.repeat(41) }),
+  ];
+  const p = I.plan(items, st(), TODAY);
+  assert.deepEqual(p.skipped, items.map(row => row.id));
+  assert.deepEqual(p.tasks, []);
+  assert.deepEqual(p.duplicates, []);
+  assert.deepEqual(p.ack, []);
+});
+
+test('Muse keeps possible duplicates pending across device tasks, open steps and earlier rows', () => {
+  const todo = T.normalizeTodo({ tasks: [
+    { id: 't1', name: 'ＰＤＦ を送る', steps: [{ name: '図を描く' }] },
+    { id: 't2', name: '封入', doneOn: TODAY },
+    { id: 't3', name: '提出', doneOn: '2026-10-20', due: '2026-10-28' },
+  ] }, TODAY);
+  const original = structuredClone(todo);
+  const p = I.plan([
+    muse('a', 'pdfを 送る'), muse('b', '図を　描く'), muse('c', '封入'),
+    muse('d', '提出', { date: '2026-10-28' }), muse('e', '提出', { date: '2026-11-28' }),
+    { id: 'f', title: '版下', kind: 'タスク' }, muse('g', '版下'),
+    muse('h', '配達', { date: '2026-11-01' }), muse('i', '配達', { date: '2026-11-02' }),
+  ], st(), TODAY, todo);
+  assert.deepEqual(p.duplicates, ['a', 'b', 'c', 'd', 'g', 'i']);
+  assert.deepEqual(p.skipped, p.duplicates);
+  assert.deepEqual(p.ack, ['e', 'f', 'h']);
+  assert.deepEqual(p.tasks.map(t => t.id), p.ack);
+  assert.deepEqual(todo, original);
+});
+
+test('a Muse row preceding a matching regular task is held without changing the regular task', () => {
+  const p = I.plan([muse('external','提出'), {id:'original',kind:'タスク',title:'提出',gold:55}], st(), TODAY);
+  assert.deepEqual(p.ack, ['original']);
+  assert.deepEqual(p.duplicates, ['external']);
+  assert.equal(p.tasks[0].task.reward,55);
+});
+
+test('a held Muse row stays held after the original is finished, using the Notion creation day in Japan', () => {
+  const items = ['当日', '翌日', '前日'].map((name, i) => muse('row' + i, name, { created: '2026-10-23T16:00:00Z' }));
+  const tasks = items.map(({ title }, i) => ({ id: 't' + i, name: title, doneOn: ['2026-10-24', '2026-10-25', '2026-10-23'][i] }));
+  const p = I.plan(items, st(), TODAY, T.normalizeTodo({ tasks }, TODAY));
+  assert.deepEqual(p.duplicates, ['row0', 'row1']);
+  assert.deepEqual(p.skipped, p.duplicates);
+  assert.deepEqual(p.ack, ['row2']);
+});
+
+test('Muse retries of the same Notion row are ACKed, not held as new title matches', () => {
+  const row = muse('original', '試作品を渡す');
+  const todo = T.normalizeTodo({ tasks: [{ id: 'inbox_original', name: row.title }] }, TODAY);
+  for (const state of [st(), st({ original: TODAY })]) {
+    const p = I.plan([row, row], state, TODAY, todo);
+    assert.deepEqual(p.ack, ['original']);
+    assert.deepEqual(p.duplicates, []);
+    assert.deepEqual(p.skipped, []);
+  }
 });
 
 test('remember: keeps first import day, bounded', () => {

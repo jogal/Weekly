@@ -65,6 +65,60 @@ async function harness(todo = fixture()) {
   return { context, control, storage, values, acked, writes, events, toasts, elements, sync: () => context.syncInbox(true) };
 }
 
+test('Muse: Apps Script maps one Notion task, imports on retry, never ACKs a distinct duplicate', async () => {
+  const relay = vm.createContext({});
+  vm.runInContext(await readFile(new URL('../docs/ai-inbox-apps-script.gs', import.meta.url), 'utf8'), relay);
+  const rich = plain_text => ({rich_text:[{plain_text}]});
+  const item = relay.toItem({id:'10000000-0000-4000-8000-000000000045', properties:{
+    '種類': {select:{name:'タスク'}}, '内容': {title:[{plain_text:'練習室を予約する'}]},
+    '日付': {date:{start:'2027-01-10'}}, 'ステップ':rich('空きを確認\n時間を選ぶ'), 'メモ':rich('Muse'),
+  }});
+  const h = await harness(), prior = JSON.parse(h.storage.getItem(T.KEY));
+  h.control.rows = [item, {...item,id:'10000000-0000-4000-8000-000000000046'}];
+  h.control.failKey = T.KEY;
+  h.control.failCountdown = 1;
+  await assert.rejects(h.sync());
+  assert.deepEqual(h.acked, []);
+  assert.deepEqual(JSON.parse(h.storage.getItem(T.KEY)),prior);
+  const applied = await h.sync();
+  assert.equal(applied.tasks,1);
+  assert.equal(applied.duplicates,1);
+  assert.deepEqual(h.acked,[item.id]);
+  const saved = JSON.parse(h.storage.getItem(T.KEY));
+  assert.deepEqual(saved.tasks.slice(0,-1),prior.tasks);
+  const task = saved.tasks.at(-1);
+  assert.equal(task.name,'練習室を予約する');
+  assert.equal(task.due,'2027-01-10');
+  assert.deepEqual(task.steps.map(step => step.name),['空きを確認','時間を選ぶ']);
+  assert.equal(task.reward,30);
+  assert.equal(task.doneOn,null);
+  assert.equal((await h.sync()).tasks,0);
+  assert.deepEqual(JSON.parse(h.storage.getItem(T.KEY)),saved);
+  assert.deepEqual(h.acked,[item.id,item.id]);
+});
+
+test('Muse: copy only the visible instructions, never a connection code', async () => {
+  const h = await harness(), html = await readFile(new URL('../tracker.html', import.meta.url), 'utf8');
+  const prompt = html.match(/<textarea[^>]*id="muse-prompt"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+  const field = h.context.document.getElementById('muse-prompt');
+  field.value = prompt;
+  let copied;
+  h.context.navigator.clipboard = {writeText: async value => { copied = value; }};
+  h.elements.get('inbox-open').onclick();
+  assert.match(h.elements.get('inbox-code').value,/mock-passphrase/);
+  await h.elements.get('inbox-copy').onclick();
+  assert.equal(copied, prompt);
+  assert.match(copied,/メモは「Muse」/);
+  assert.doesNotMatch(copied,/mock-passphrase|script\.google|https?:\/\//);
+  let selected = false;
+  delete h.context.navigator.clipboard;
+  field.focus = () => {};
+  field.select = () => { selected = true; };
+  await h.elements.get('inbox-copy').onclick();
+  assert.equal(h.elements.get('muse-preview').open,true);
+  assert.ok(selected);
+});
+
 test('inbox integration applies one 16-step task, ACKs after commit, renders and preserves other stores', async () => {
   const h = await harness(), before = JSON.parse(h.storage.getItem(T.KEY));
   const result = await h.sync();

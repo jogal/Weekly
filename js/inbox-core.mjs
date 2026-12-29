@@ -1,6 +1,6 @@
 // inbox-core.mjs — AI受け取り箱(Notion)から届いた行を、週クエの記録に変える純粋ロジック。
 // DOMにもlocalStorageにも触らない。流れは
-//   Claude/ChatGPT → Notion「Weekly 受け取り箱」→ Apps Script(中継) → 週クエ
+//   Muse/Claude/ChatGPT → Notion「Weekly 受け取り箱」→ Apps Script(中継) → 週クエ
 // 届く1行の形(Apps Scriptの toItem と同じ):
 //   {id, kind:"英語"|"タスク", title, date:"YYYY-MM-DD"|null, minutes, questions, correct, note, steps, gold}
 // AI経由の記録は手入力と同じ扱いで、AIを使った分のおまけゴールドは付けない。
@@ -57,6 +57,24 @@ export function mergeEnglish(prev, entry) {
   return { ...p, done: true, duration: total > 0 ? String(total) : p.duration || "", note };
 }
 
+// メモは送信元の目印。接続権限は既存の Notion 側で管理する。
+export const isMuseTask = item => str(item?.kind) === "タスク" && str(item?.note).toLowerCase() === "muse";
+const comparable = value => str(value).normalize("NFKC").toLowerCase().replace(/[\s\u200b\ufeff]/gu, "");
+
+function duplicateTask(row, task, existing, today) {
+  const name = comparable(task.name);
+  // 保留中に元タスクを完了しても、翌日に同じ行を取り込まない。作成時刻は Notion の UTC。
+  const time = typeof row.created === "string" && /^\d{4}-\d\d-\d\dT/.test(row.created) ? Date.parse(row.created) : NaN;
+  const since = Number.isFinite(time) ? new Date(time + 9 * 3600000).toISOString().slice(0, 10) : today;
+  return existing.some(t => {
+    if (!t) return false;
+    if (comparable(t.name) === name &&
+        (!t.doneOn || t.doneOn >= since || (task.due && t.due === task.due))) return true;
+    return Array.isArray(t.steps) && t.steps.some(step => step && comparable(step.name) === name &&
+      (!(step.doneOn || t.doneOn) || (step.doneOn || t.doneOn) >= since));
+  });
+}
+
 // タスクの1行 → 大きなタスク(todo-core の saveTask に渡す形)。名前がなければ null
 export function taskFrom(item, today) {
   const name = str(item?.title);
@@ -65,7 +83,15 @@ export function taskFrom(item, today) {
     .map(s => s.replace(/^\s*(?:[-・*•]|\d+[.)．])\s*/, "").trim()).filter(Boolean)
     .map(n => ({ name: n }));
   if (steps.length > STEPS_MAX) return null; // Never silently drop requested steps.
-  const g = num(item?.gold);
+  const muse = isMuseTask(item);
+  if (muse) {
+    // 正規化で切り捨てたり、読めない日付を期限なしとして登録したりしない。
+    if (typeof item.title !== "string" || !comparable(name) || name.length > 40 ||
+        (item.steps != null && typeof item.steps !== "string") ||
+        steps.some(s => !comparable(s.name) || s.name.length > 40)) return null;
+    if (item.date != null && item.date !== "" && (!isDate(item.date) || addDays(item.date, 0) !== item.date)) return null;
+  }
+  const g = muse ? null : num(item?.gold);
   return {
     name, icon: "📝", due: isDate(item?.date) ? item.date : null, steps, createdOn: today,
     ...(g === null ? {} : { reward: Math.max(0, Math.min(TASK_GOLD_MAX, Math.round(g))) }),
@@ -74,8 +100,10 @@ export function taskFrom(item, today) {
 
 // 届いた行を仕分ける。seen にある行は記録済み(取り込み済みの印だけ付け直す)
 export function plan(items, state, today, todo) {
-  const out = { english: [], tasks: [], consolidations: [], ack: [], skipped: [] };
+  const out = { english: [], tasks: [], consolidations: [], ack: [], skipped: [], duplicates: [] };
   const batchIds = new Set();
+  const tasks = Array.isArray(todo?.tasks) ? todo.tasks : [];
+  const candidates = [];
   (Array.isArray(items) ? items : []).forEach(it => {
     const id = typeof it?.id === "string" ? it.id : "";
     if (!id || batchIds.has(id)) return;
@@ -87,13 +115,34 @@ export function plan(items, state, today, todo) {
       if (e) { out.english.push({ id, ...e }); out.ack.push(id); return; }
     } else if (kind === "タスク") {
       if (!/^[A-Za-z0-9_-]{1,90}$/.test(id)) { out.skipped.push(id); return; }
+      // 初回の端末保存後、取り込み済みの通知だけ失敗したときは既存の編集を維持する。
+      if (isMuseTask(it) && tasks.some(task => task?.id === `inbox_${id}`)) { out.ack.push(id); return; }
       const t = taskFrom(it, today);
-      if (t) { out.tasks.push({ id, task: { ...t, id: `inbox_${id}` } }); out.ack.push(id); return; }
+      if (t) { candidates.push({ item: it, task: { ...t, id: `inbox_${id}` } }); return; }
     } else if (kind === "タスク統合" && isConsolidationCommand(it)) {
       out.consolidations.push(it); return; // ACK only after the atomic write succeeds.
     }
     out.skipped.push(id);
   });
+  // 通常のタスクが同じ受信バッチの後ろにあっても、Museからの重複を作らない。
+  const existing = tasks.concat(candidates.filter(c => !isMuseTask(c.item)).map(c => c.task));
+  for (const { item, task } of candidates) {
+    const id = item.id;
+    if (isMuseTask(item)) {
+      if (duplicateTask(item, task, existing, today)) {
+        out.duplicates.push(id);
+        out.skipped.push(id);
+        continue;
+      }
+      existing.push(task);
+    }
+    out.tasks.push({ id, task });
+    out.ack.push(id);
+  }
+  // 受領通知と保留リストを受信時の並びに保つ。
+  const accepted = new Set(out.ack), skipped = new Set(out.skipped);
+  out.ack = [...batchIds].filter(id => accepted.has(id));
+  out.skipped = [...batchIds].filter(id => skipped.has(id));
   return out;
 }
 
