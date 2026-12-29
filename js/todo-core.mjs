@@ -61,8 +61,6 @@ export function normalizeTask(t, today) {
     steps,
     createdOn: isDate(t?.createdOn) ? t.createdOn : today,
     doneOn: isDate(t?.doneOn) ? t.doneOn : null,
-    ...(["send", "publish"].includes(t?.output) ? { output: t.output } : {}),
-    ...(typeof t?.hint === "string" && t.hint.trim() ? { hint: t.hint.trim().slice(0, 160) } : {}),
     reward: taskReward(t),
   };
 }
@@ -85,16 +83,6 @@ export function normalizeTodo(raw, today) {
     // Keep the atomic repair receipt/source backup through all ordinary edits and exports.
     ...(raw?.taskConsolidations && typeof raw.taskConsolidations === "object" && !Array.isArray(raw.taskConsolidations)
       ? { taskConsolidations: clone(raw.taskConsolidations) } : {}),
-    ...(raw?.planReceipts && typeof raw.planReceipts === "object" && !Array.isArray(raw.planReceipts)
-      ? { planReceipts: clone(raw.planReceipts) } : {}),
-    ...(raw?.habitHints && typeof raw.habitHints === "object" && !Array.isArray(raw.habitHints)
-      ? { habitHints: Object.fromEntries(Object.entries(raw.habitHints).filter(([, v]) => typeof v === "string")
-        .map(([k, v]) => [k, v.slice(0, 160)])) } : {}),
-    ...(typeof raw?.nextOutput === "string" ? { nextOutput: raw.nextOutput } : {}),
-    ...(Array.isArray(raw?.outputs) ? { outputs: raw.outputs.filter(o =>
-      typeof o?.id === "string" && typeof o.name === "string" && o.name.trim() && isDate(o.doneOn) &&
-      ["doc", "tr", "mu", "sc", "li"].includes(o.job) && ["send", "publish"].includes(o.output))
-      .map(o => ({ id: o.id, name: o.name.trim().slice(0, 40), doneOn: o.doneOn, job: o.job, output: o.output })) } : {}),
     routines: Array.isArray(raw?.routines) ? raw.routines.map(r => normalizeRoutine(r, today)) : [],
     rlog,
     tasks: Array.isArray(raw?.tasks) ? raw.tasks.map(t => normalizeTask(t, today)) : [],
