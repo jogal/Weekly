@@ -39,8 +39,8 @@ function apply(p, today) {
     // Normalize only new imports, never strip fields from existing source tasks
     // before consolidation has checked the current raw data.
     let todo = read(T.KEY);
-    if (todo === null) todo = T.normalizeTodo(null, today);
-    if (!Array.isArray(todo.tasks) || !Array.isArray(todo.routines) || !todo.rlog || typeof todo.rlog !== "object") {
+    if (todo === null && localStorage.getItem(T.KEY) === null) todo = T.normalizeTodo(null, today);
+    if (!Array.isArray(todo?.tasks) || !Array.isArray(todo.routines) || !todo.rlog || typeof todo.rlog !== "object") {
       throw new Error("端末のタスクデータを確認できません");
     }
     p.tasks.forEach(t => {
@@ -124,28 +124,54 @@ export async function syncInbox(force) {
     const ack = [...p.ack, ...mergedIds];
     if (ack.length) await call(st, { ack: ack.join(",") }).catch(() => {});
     if (blocked.length) showToast("🤖 タスク統合は保留しました。AI受け取り箱で理由を確認できます");
-    return { ...done, consolidated, skipped: p.skipped.length + blocked.length, blocked };
+    return { ...done, consolidated, skipped: p.skipped.length + blocked.length, blocked, duplicates: p.duplicates.length };
   } finally {
     busy = false;
   }
 }
 
-const quiet = () => syncInbox().then(r => { if (r?.blocked.length) status("統合保留: " + r.blocked.join(" / ")); }).catch(() => {});
+// ── 設定(接続コード = /exec のURL|合い言葉) ──
+let lastStatus = "";
+const status = msg => { lastStatus = msg; $("inbox-status").textContent = msg; };
+function resultStatus(r) {
+  const other = r.skipped - r.blocked.length - r.duplicates;
+  return [
+    r.tasks && `タスク ${r.tasks}件を追加`,
+    r.english && `英語 ${r.english}件を記録`,
+    r.consolidated && `統合 ${r.consolidated}件`,
+    r.duplicates && `Museの同名タスク ${r.duplicates}件を保留しました。別件の場合はNotionの「内容」を変更してください`,
+    other && `形式を確認できない ${other}件はNotionに残しました`,
+    r.blocked.length && r.blocked.join(" / "),
+  ].filter(Boolean).join("。") || "新しい記録はありません";
+}
+const quiet = () => syncInbox().then(r => {
+  if (r) status(resultStatus(r));
+}).catch(() => status("受け取り箱に接続できませんでした。「いま取り込む」で再試行してください。"));
 quiet();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) quiet(); });
 window.addEventListener("pageshow", e => { if (e.persisted) quiet(); });
 
-// ── 設定(接続コード = /exec のURL|合い言葉) ──
-let lastStatus = "";
-const status = msg => { lastStatus = msg; $("inbox-status").textContent = msg; };
-const resultStatus = r => `英語 ${r.english}件・タスク ${r.tasks}件${r.consolidated ? `・統合 ${r.consolidated}件` : ""}`
-  + (r.blocked.length ? `。統合保留: ${r.blocked.join(" / ")}` : r.skipped ? `・読めない行 ${r.skipped}件はNotionに残しました` : "");
 const modal = $("inbox-modal");
+$("inbox-copy").onclick = async () => {
+  const prompt = $("muse-prompt");
+  try {
+    // 接続コードや端末データは含めず、画面で確認できる指示文だけを渡す。
+    await navigator.clipboard.writeText(prompt.value);
+    showToast("指示文をコピーしました");
+  } catch {
+    $("muse-preview").open = true;
+    prompt.focus();
+    prompt.select();
+    showToast("選択した指示文をコピーしてください");
+  }
+};
 $("inbox-open").onclick = () => {
   $("menu-modal").style.display = "none";
   const st = loadInbox();
   $("inbox-code").value = st.url && st.key ? `${st.url}|${st.key}` : "";
-  status(lastStatus || (st.url && st.key ? "✅ 接続中：開くたびにAI受け取り箱から取り込みます" : ""));
+  $("inbox-settings").open = !st.url || !st.key;
+  $("muse-preview").open = false;
+  status(lastStatus || (st.url && st.key ? "受け取り箱に接続済み" : "初回は接続コードを保存してください。"));
   modal.style.display = "flex";
 };
 $("inbox-close").onclick = () => { modal.style.display = "none"; };
@@ -164,7 +190,8 @@ $("inbox-save").onclick = async () => {
     await call(conf, {});
     saveInbox({ ...loadInbox(), ...conf });
     const r = await syncInbox(true);
-    status(`✅ 接続できました（いま記録したもの: ${resultStatus(r)}）`);
+    $("inbox-settings").open = false;
+    status(`接続できました。${resultStatus(r)}`);
   } catch (err) {
     status("❌ 接続失敗: " + (err.message || "") + "（URL・合い言葉・Apps Scriptのデプロイ設定を確認してください）");
   }
@@ -173,8 +200,7 @@ $("inbox-now").onclick = async () => {
   try {
     const r = await syncInbox(true);
     if (!r) status("先に接続コードを保存してください");
-    else if (!r.english && !r.tasks && !r.consolidated && !r.skipped) status("新しい記録はありませんでした");
-    else status(`✅ ${resultStatus(r)}`);
+    else status(resultStatus(r));
   } catch (err) {
     status("❌ 取り込めませんでした: " + (err.message || ""));
   }

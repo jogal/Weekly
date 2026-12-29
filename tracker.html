@@ -83,6 +83,20 @@ button{ font-family:inherit; touch-action:manipulation; -webkit-user-select:none
 .modal-title { margin:0 0 14px; font-size:15px; font-weight:600; color:var(--txt);
   font-family:var(--cond); letter-spacing:.2em; }
 .modal-sub { font-size:12px; color:var(--dim); margin:0 0 14px; }
+#inbox-modal .modal-box { width:382px; padding:20px; }
+#inbox-modal .modal-sub { line-height:1.7; margin:7px 0 12px; font-size:13px; }
+#inbox-modal .btn { padding:11px 8px; letter-spacing:0; min-height:44px; }
+#inbox-modal .btn-row { display:grid; grid-template-columns:1fr 1.5fr; }
+#inbox-modal summary { padding:12px 0; cursor:pointer; font-size:13px; color:var(--dim); }
+#inbox-modal details { border-top:1px solid var(--line); }
+#inbox-modal #inbox-status { color:var(--txt); }
+#inbox-modal .muse-panel { margin:14px 0; padding:14px; border-radius:14px; background:#ffffff08; border:1px solid #ffffff14; }
+#inbox-modal .muse-panel h4 { color:var(--accent, var(--gold)); margin:0; font-size:15px; }
+#inbox-modal .muse-panel details { border:0; }
+#inbox-modal .muse-panel summary { padding-bottom:2px; }
+#inbox-modal #muse-prompt { height:146px; margin:10px 0 0; line-height:1.6; }
+#inbox-modal #inbox-code { margin:0 0 4px; }
+#inbox-copy, #inbox-save { width:100%; }
 .field-label { font-size:10px; color:var(--dim); margin-bottom:4px; display:block;
   font-family:var(--cond); letter-spacing:.26em; text-transform:uppercase; }
 /* 16px inputs: prevents iOS Safari from auto-zooming the page on focus */
@@ -404,18 +418,33 @@ textarea.field-input { height:76px; resize:vertical; }
 <div class="overlay" id="inbox-modal" style="display:none">
   <div class="modal-box">
     <h3 class="modal-title">🤖 AI受け取り箱</h3>
-    <p class="modal-sub">ClaudeやChatGPTがNotionの「Weekly 受け取り箱」に書いた記録を、
-      週クエを開くたびに<b>自動で</b>取り込みます。英語は「英語学習」に、タスクは今日タブの「大きなタスク」に入ります。</p>
-    <span class="field-label">接続コード（Apps Scriptの /exec のURL|合い言葉）</span>
-    <input type="text" class="field-input" id="inbox-code"
-      placeholder="https://script.google.com/macros/s/…/exec|合い言葉" autocomplete="off"
-      autocapitalize="none" autocorrect="off" spellcheck="false">
-    <p class="modal-sub" id="inbox-status" style="min-height:1em"></p>
-    <p class="modal-sub" style="font-size:11px">空欄で保存すると接続を解除します。接続コードはデータの書き出しには入りません。</p>
+    <p class="modal-sub">週クエを開くと、Notionの「Weekly 受け取り箱」からタスクと英語の記録を取り込みます。</p>
+    <p class="modal-sub" id="inbox-status" role="status"></p>
+    <section class="muse-panel">
+      <h4>Museからタスクを追加</h4>
+      <p class="modal-sub">初回に下の指示文をMuseに渡します。次からは「週クエに追加」と頼むと「今日」の大きなタスクに届きます。</p>
+      <button class="btn btn-secondary" id="inbox-copy">Museへの指示文をコピー</button>
+      <details id="muse-preview">
+        <summary>指示文を確認</summary>
+        <textarea class="field-input" id="muse-prompt" readonly aria-label="Museへの指示文">「週クエに追加」「Weeklyに入れて」と私が頼んだときだけ、Notionの「Weekly 受け取り箱」に1タスク1行で新規登録してください。
+・種類は「タスク」、メモは「Muse」とだけ記入。
+・内容は行動が分かる40字以内のタスク名。期限があれば日付に日本時間の日付だけを、手順があればステップに1行1つで記入（各40字以内、最大30件）。指定のない項目は空欄。
+・同じ依頼の再送時は先に既存行を確認し、重複して作らない。既存行や「取り込み済み」は変更しない。患者情報や認証情報は入れない。
+・作成できたら「受け取り箱に追加」と件名を返す。Weeklyへの反映は「取り込み済み」が付いたときだけ報告する。</textarea>
+      </details>
+    </section>
+    <details id="inbox-settings">
+      <summary>接続設定</summary>
+      <label for="inbox-code" class="field-label">Apps Scriptの接続コード</label>
+      <input type="password" class="field-input" id="inbox-code"
+        placeholder="…/exec|合い言葉" autocomplete="off"
+        autocapitalize="none" autocorrect="off" spellcheck="false">
+      <p class="modal-sub">接続コードはMuseに渡さないでください。空欄で保存すると接続が解除されます。</p>
+      <button class="btn btn-secondary" id="inbox-save">保存して接続</button>
+    </details>
     <div class="btn-row">
       <button class="btn btn-secondary" id="inbox-close">閉じる</button>
-      <button class="btn btn-secondary" id="inbox-now">いま取り込む</button>
-      <button class="btn btn-primary" id="inbox-save">保存して接続</button>
+      <button class="btn btn-primary" id="inbox-now">いま取り込む</button>
     </div>
   </div>
 </div>
